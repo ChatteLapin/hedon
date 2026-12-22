@@ -1,0 +1,42 @@
+{
+  "name": "@chattelapin/hedon",
+  "version": "0.1.0",
+  "private": true,
+  "description": "UI parts for the web, so that using a product brings nothing unpleasant and feels good: a button that tells what it is doing, and one entry for picked, dropped and pasted files.",
+  "license": "MIT",
+  "author": "ChatteLapin",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ChatteLapin/hedon.git"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    "./action": {
+      "types": "./dist/action.d.ts",
+      "default": "./dist/action.js"
+    },
+    "./files": {
+      "types": "./dist/files.d.ts",
+      "default": "./dist/files.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md"
+  ],
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.build.json",
+    "type-check": "tsc --noEmit",
+    "test": "node --import tsx --test test/*.test.ts",
+    "test:browser": "node --import tsx --test test/browser/*.test.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "playwright": "^1.60.0",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.3"
+  }
+}
