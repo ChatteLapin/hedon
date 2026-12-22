@@ -5,6 +5,7 @@ UI parts for the web, so that using a product brings nothing unpleasant and feel
 A *hedon* is a unit of pleasure, from the old idea of weighing pleasure against pain. Good experience is both: nothing that annoys, confuses or makes one wait for no reason, and something that feels good to use. Most of it goes unnoticed, which is how it should be.
 
 - **`/action`** — a button that tells what it is doing: "Removing the background…" → "Building…" → "Done" → back. It keeps its size, cannot be pressed twice, can be cancelled, and shows why it failed right below.
+- **`/textarea`** — a textarea that grows with what is written, up to half the visible height; sends on Cmd/Ctrl+Enter but never while an input method is composing; keeps a draft on the device so nothing is lost when the page closes.
 - **`/files`** — one entry for files that are picked, dropped or pasted, with checks for type, size and count. Dropping beside the zone no longer makes the browser open the file.
 
 These are made for ChatteLapin's own products. They are free to use, but support and answers to issues are not promised. Parts for text (vertical Japanese, typesetting) are in [agate](https://github.com/ChatteLapin/agate).
@@ -85,6 +86,33 @@ const now = useSyncExternalStore(make.subscribe, make.getSnapshot);
   </span>
 </button>
 ```
+
+## Textarea
+
+```ts
+import { attachTextarea, clearDrafts } from '@chattelapin/hedon/textarea';
+
+const field = document.querySelector('textarea')!;
+const handle = attachTextarea(field, {
+  minRows: 3,              // default 3
+  maxViewportRatio: 0.5,   // default 0.5 of the visible height
+  onSubmit: () => send(),  // Cmd/Ctrl+Enter
+  draftKey: `reply:${personId}:${threadId}`, // no key, no draft
+});
+
+field.value = '';          // after setting value from code
+handle.refresh();          // …tell it: no input event fires for that
+clearDrafts(`reply:${personId}:`); // on sign-out
+handle.dispose();
+```
+
+- It grows with its content up to the share of the visible height, then scrolls inside. The visible height leaves out the on-screen keyboard. It refits when its width changes, too.
+- If the person drags the corner, that height becomes the smallest one (never below `minRows`). A field attached while hidden gets its rows once it is shown.
+- Cmd/Ctrl+Enter calls `onSubmit`, but not while an input method is composing (Safari reports the Enter that ends composition as key code 229; that one is skipped too). Plain Enter is a new line.
+- With `draftKey`, the text is kept on the device (localStorage) 400 ms after typing stops, at once when the page is hidden or closed, and on `dispose`. It comes back only into an empty field, goes away when the field is emptied, and is dropped after `draftDays` (default 7). When storage is full or blocked, it works on without drafts. A restored draft fires an `input` event, so your own listeners see it.
+- A draft is written only when the field changed it, so a field that was only looked at never deletes or renews one.
+- Drafts are plain text on the device. On a shared device, put the person in the key, and call `clearDrafts` on sign-out: fields still on the page drop their pending save, so the text left in them is not written back.
+- Only `height`, `overflow-y` and `rows` are set; `dispose` gives them back. Looks are yours.
 
 ## Files
 
