@@ -6,6 +6,7 @@ A *hedon* is a unit of pleasure, from the old idea of weighing pleasure against 
 
 - **`/action`** — a button that tells what it is doing: "Removing the background…" → "Building…" → "Done" → back. It keeps its size, cannot be pressed twice, can be cancelled, and shows why it failed right below.
 - **`/textarea`** — a textarea that grows with what is written, up to half the visible height; sends on Cmd/Ctrl+Enter but never while an input method is composing; keeps a draft on the device so nothing is lost when the page closes.
+- **`/tooltips`** — one tooltip layer for mouse, touch and keyboard: quick to appear, never off screen, reachable by long press and by Tab, unlike the title attribute.
 - **`/files`** — one entry for files that are picked, dropped or pasted, with checks for type, size and count. Dropping beside the zone no longer makes the browser open the file.
 
 These are made for ChatteLapin's own products. They are free to use, but support and answers to issues are not promised. Parts for text (vertical Japanese, typesetting) are in [agate](https://github.com/ChatteLapin/agate).
@@ -113,6 +114,30 @@ handle.dispose();
 - A draft is written only when the field changed it, so a field that was only looked at never deletes or renews one.
 - Drafts are plain text on the device. On a shared device, put the person in the key, and call `clearDrafts` on sign-out: fields still on the page drop their pending save, so the text left in them is not written back.
 - Only `height`, `overflow-y` and `rows` are set; `dispose` gives them back. Looks are yours.
+
+## Tooltips
+
+```html
+<button data-tip="Save the draft">Save</button>
+<span data-tip="A long explanation" data-tip-pos="bottom">?</span>
+```
+
+```ts
+import { attachTooltips } from '@chattelapin/hedon/tooltips';
+
+const off = attachTooltips(document, {
+  render: (el) => (el.matches('.price') ? priceBreakdown(el) : null), // optional, built only when shown
+});
+```
+
+- One layer per page (calling it again shares the layer), with listeners on `root`: elements added later work too. `data-tip` is enough. `data-tip-pos` is `top` (default), `bottom`, `left`, `right`, or `cursor` for very wide elements.
+- Mouse: after 100 ms (150 ms with `render`). Moving to a neighbour while one is open switches at once.
+- Touch and pen: a 450 ms long press; moving more than 10 px cancels it. The tip stays after the finger lifts, until the next touch or scroll. The one click that follows a long press is swallowed, and only that one. Text fields keep their own long press. Text selection is off during the press only.
+- Keyboard: on focus reached with Tab, not on focus from a click or tap (text fields included). Escape closes it. When Tab scrolls a far element into view, the tip follows it.
+- It is measured before it is placed, flips to the other side when it does not fit, and stays inside the viewport.
+- The layer has `role="tooltip"`, and the element gets `aria-describedby` while it is shown (only its own id is added and taken out). It is a manual popover where browsers have them, so a modal `<dialog>` does not cover it; the popover's default border, padding and colours apply until your styles set them. An element taken out of the page takes its tip with it.
+- The tip cannot be clicked or hovered: never put links, or what the person must know, only in it.
+- Looks are yours. Style `[role="tooltip"]` (or `className`). While shown it has `data-side` (`top`, `bottom`, `left`, `right`) and `--hedon-tip-arrow`, the distance along that side to the element's middle, for an arrow.
 
 ## Files
 
