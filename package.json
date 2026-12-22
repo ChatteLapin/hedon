@@ -2,7 +2,7 @@
   "name": "@chattelapin/hedon",
   "version": "0.1.0",
   "private": true,
-  "description": "UI parts for the web, so that using a product brings nothing unpleasant and feels good: a button that tells what it is doing, and one entry for picked, dropped and pasted files.",
+  "description": "UI parts for the web, so that using a product brings nothing unpleasant and feels good: a button that tells what it is doing, one entry for picked, dropped and pasted files, and a textarea that grows and keeps drafts.",
   "license": "MIT",
   "author": "ChatteLapin",
   "repository": {
@@ -19,6 +19,10 @@
     "./files": {
       "types": "./dist/files.d.ts",
       "default": "./dist/files.js"
+    },
+    "./textarea": {
+      "types": "./dist/textarea.d.ts",
+      "default": "./dist/textarea.js"
     }
   },
   "files": [
