@@ -14,7 +14,7 @@ These are made for ChatteLapin's own products. They are free to use, but support
 ## Install
 
 ```bash
-npm install https://codeload.github.com/ChatteLapin/hedon/tar.gz/refs/tags/v0.1.0
+npm install https://codeload.github.com/ChatteLapin/hedon/tar.gz/refs/tags/v0.2.0
 ```
 
 ES modules with types. Not on npm.

@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.0 (2026-12-23)
 
 - `/tooltips`: `attachTooltips`, one tooltip layer for mouse, touch (long press) and keyboard (Tab), placed inside the viewport.
 - `/textarea`: `attachTextarea` (grows with its content, sends on Cmd/Ctrl+Enter but not while composing, keeps drafts) and `clearDrafts`.
