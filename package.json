@@ -23,6 +23,10 @@
     "./textarea": {
       "types": "./dist/textarea.d.ts",
       "default": "./dist/textarea.js"
+    },
+    "./tooltips": {
+      "types": "./dist/tooltips.d.ts",
+      "default": "./dist/tooltips.js"
     }
   },
   "files": [
