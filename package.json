@@ -47,6 +47,10 @@
     "./popover": {
       "types": "./dist/popover.d.ts",
       "default": "./dist/popover.js"
+    },
+    "./autocomplete": {
+      "types": "./dist/autocomplete.d.ts",
+      "default": "./dist/autocomplete.js"
     }
   },
   "files": [

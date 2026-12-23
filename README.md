@@ -12,6 +12,7 @@ A *hedon* is a unit of pleasure, from the old idea of weighing pleasure against 
 - **`/progress`** — what a long wait is doing: the steps, and how much is left. A refresh leaves the content in place.
 - **`/reload`** — suggests a reload only when it would help (a new version, a missing part, connection trouble), and never does it by itself.
 - **`/popover`** — a menu, a list or a small panel next to its element: never cut off by a scrolling parent, never off screen, closed when it should be.
+- **`/autocomplete`** — suggestions while typing, from memory or a server. Safe with input methods, late answers and slow networks.
 - **`/files`** — one entry for files that are picked, dropped or pasted, with checks for type, size and count. Dropping beside the zone no longer makes the browser open the file.
 
 These are made for ChatteLapin's own products. They are free to use, but support and answers to issues are not promised. Parts for text (vertical Japanese, typesetting) are in [agate](https://github.com/ChatteLapin/agate).
@@ -287,6 +288,35 @@ const stop = placeNear(field, hints); // the place only: it follows the anchor a
 - A press on the anchor does not close it. That is for the anchor's own click, as above; otherwise it would close and open again at once.
 - When it closes, focus that was in the panel goes back to the anchor without scrolling. After Escape it goes back in any case, unless it is on another element. Moving the focus into the panel is yours to do.
 - A popover opened from inside another belongs to it, and closes with it.
+
+## Autocomplete
+
+```ts
+import { attachAutocomplete } from '@chattelapin/hedon/autocomplete';
+
+const off = attachAutocomplete<Person>(field, {
+  source: async (query, signal) => {
+    const res = await fetch(`/people?q=${encodeURIComponent(query)}`, { signal });
+    if (!res.ok) throw new Error(String(res.status)); // shown as a failure, not as "nothing found"
+    return res.json();
+  },
+  renderItem: (person) => person.name, // text, or a node
+  groupOf: (person) => person.team,    // optional: neighbours of one group share a heading
+  keyOf: (person) => person.id,        // optional: keeps the highlight while the items are the same
+  onSelect: (person) => { field.value = person.name; personId = person.id; },
+  labels: { list: 'People', loading: 'Searching…', empty: 'Nobody found', failed: 'The search did not work' },
+});
+```
+
+- It asks once typing pauses (`delay`, default 300 ms), from `minLength` characters on (default 2), and shows at most `limit` items (default 15). The text is trimmed. `source` may also return an array at once.
+- The previous request is aborted, and an answer that comes late or for another text is dropped. Items stay on screen while the next ones are on their way (`aria-busy` on the list).
+- Up and Down move and go round, Enter chooses, Escape closes. Down opens the list again, and tries again after a failure.
+- Enter with nothing highlighted is the form's. With `autoSelectFirst` the first item is highlighted, and Enter chooses it. Enter that ends a composition, or that comes before the items for the current text, chooses nothing.
+- Pressing a row chooses it, and the field keeps the focus. Buttons, links and fields inside a row are their own. Tab passes them by (they get `tabindex="-1"`) and goes on to the next field, so offer the same thing elsewhere, too.
+- What the field shows after a choice is yours to set in `onSelect`. If the text is changed later, the item chosen before no longer fits: listen to `input` and forget it.
+- The list is placed by `/popover`, at least as wide as the field. It is put right after the field, or after a label around it.
+- Give the field a label. It gets `role="combobox"` and what belongs to it. Style `[data-autocomplete]`, `[role="option"][aria-selected="true"]`, `[data-heading]` and `[data-message]`.
+- An error thrown by `source` or `renderItem`, or an answer that is not an array, is shown as a failure and written to the console.
 
 ## Files
 
