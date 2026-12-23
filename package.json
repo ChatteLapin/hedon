@@ -35,6 +35,14 @@
     "./fit": {
       "types": "./dist/fit.d.ts",
       "default": "./dist/fit.js"
+    },
+    "./progress": {
+      "types": "./dist/progress.d.ts",
+      "default": "./dist/progress.js"
+    },
+    "./reload": {
+      "types": "./dist/reload.d.ts",
+      "default": "./dist/reload.js"
     }
   },
   "files": [
