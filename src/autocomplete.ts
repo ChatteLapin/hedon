@@ -1,5 +1,5 @@
 /** A text field that suggests items while typing, and gives the app the chosen item, not just its text. */
-import { attachPopover } from './popover.js';
+import { attachPopover, type Placed } from './popover.js';
 
 export interface AutocompleteOptions<Item> {
   /** The items for this text, best first. Pass `signal` to fetch(): it is aborted when the text changes. */
@@ -47,7 +47,7 @@ export function attachAutocomplete<Item>(input: HTMLInputElement, options: Autoc
   let failed = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let request: AbortController | null = null;
-  let closePopover: (() => void) | null = null;
+  let closePopover: Placed | null = null;
   let choosing = false;
 
   const panel = doc.createElement('div');
@@ -85,7 +85,10 @@ export function attachAutocomplete<Item>(input: HTMLInputElement, options: Autoc
 
   function open(): void {
     set('aria-expanded', String(items.length > 0));
-    if (closePopover) return;
+    if (closePopover) {
+      closePopover.place(); // now, as the highlighted row is scrolled into view next
+      return;
+    }
     panel.style.cssText = `box-sizing:border-box;min-width:${input.offsetWidth}px;overflow:auto`;
     closePopover = attachPopover(input, panel, { onClose: () => { closePopover = null; close(); } });
   }
@@ -206,9 +209,9 @@ export function attachAutocomplete<Item>(input: HTMLInputElement, options: Autoc
     failed = failure;
     list.removeAttribute('aria-busy');
     say(failed ? labels.failed : items.length ? '' : labels.empty);
-    highlight(same && active >= 0 ? active : autoSelectFirst && items.length ? 0 : -1);
-    if (!same) panel.scrollTop = 0;
     open();
+    if (!same) panel.scrollTop = 0;
+    highlight(same && active >= 0 ? active : autoSelectFirst && items.length ? 0 : -1);
   }
 
   function draw(next: readonly Item[], query: string): void {
