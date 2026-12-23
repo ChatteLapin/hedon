@@ -11,6 +11,7 @@ A *hedon* is a unit of pleasure, from the old idea of weighing pleasure against 
 - **`/fit`** — how many overlapping avatars or thumbnails fit in a row, and when to show "+N".
 - **`/progress`** — what a long wait is doing: the steps, and how much is left. A refresh leaves the content in place.
 - **`/reload`** — suggests a reload only when it would help (a new version, a missing part, connection trouble), and never does it by itself.
+- **`/popover`** — a menu, a list or a small panel next to its element: never cut off by a scrolling parent, never off screen, closed when it should be.
 - **`/files`** — one entry for files that are picked, dropped or pasted, with checks for type, size and count. Dropping beside the zone no longer makes the browser open the file.
 
 These are made for ChatteLapin's own products. They are free to use, but support and answers to issues are not promised. Parts for text (vertical Japanese, typesetting) are in [agate](https://github.com/ChatteLapin/agate).
@@ -252,6 +253,40 @@ prompt.reportMissingPart(); // a script or style of this version is gone from th
 - One notice at a time: a missing part comes before connection trouble, and that before a new version. The first two are `role="alert"`; a new version is `role="status"`, as it is not urgent.
 - Closing a failure keeps all notices away for 60 seconds. Closing a new version keeps that one away for an hour; failures still show.
 - It does not take the focus. Style `[data-reload="connection"]`, `"missing"` and `"version"`.
+
+## Popover
+
+```html
+<button id="more" aria-expanded="false" aria-controls="menu">More</button>
+<div id="menu" hidden>…</div>
+```
+
+```ts
+import { attachPopover, placeNear } from '@chattelapin/hedon/popover';
+
+let close: (() => void) | null = null;
+const done = () => { close = null; more.setAttribute('aria-expanded', 'false'); };
+
+more.addEventListener('click', () => {
+  if (close) { close(); done(); return; }
+  more.setAttribute('aria-expanded', 'true');
+  close = attachPopover(more, menu, {
+    placement: 'below', // or 'side'
+    onClose: done,      // it closed by itself: 'outside' | 'escape' | 'scroll' | 'resize' | 'parent' | 'removed'
+  });
+});
+
+const stop = placeNear(field, hints); // the place only: it follows the anchor and never closes
+```
+
+- `below` goes above where there is more room. `side` goes to the right, else to the left, else below. `data-side` on the panel says which: `below`, `above`, `right` or `left`.
+- It stays inside the visible part of the window, without the on-screen keyboard, and is placed again when the panel or the anchor changes size. A panel too tall for its side is limited in height; give it `overflow: auto`. Only when less than 120 px is left on both sides is it laid over the anchor instead.
+- The panel stays where it is in the document and is shown in the top layer (a manual popover), so overflow, transforms and modal dialogs do not get in its way. Put it right after its anchor, so that Tab reaches it next. The browser's default border, padding and colours for popovers apply until your styles set them. `hidden` is taken off while it is open. All of that is given back when it closes.
+- A popover closes on a press outside, on Escape (the newest one only, and not a dialog around it), when scrolling moves its anchor, when the window is resized, and when it or its anchor is taken off the page. Scrolling inside it, or in a part of the page that does not hold the anchor, leaves it open; for a finger, a press counts when it lifts without having scrolled.
+- While someone types in the panel or in its anchor, scrolling and resizing move it instead of closing it: the on-screen keyboard causes both.
+- A press on the anchor does not close it. That is for the anchor's own click, as above; otherwise it would close and open again at once.
+- When it closes, focus that was in the panel goes back to the anchor without scrolling. After Escape it goes back in any case, unless it is on another element. Moving the focus into the panel is yours to do.
+- A popover opened from inside another belongs to it, and closes with it.
 
 ## Files
 

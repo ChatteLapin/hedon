@@ -43,6 +43,10 @@
     "./reload": {
       "types": "./dist/reload.d.ts",
       "default": "./dist/reload.js"
+    },
+    "./popover": {
+      "types": "./dist/popover.d.ts",
+      "default": "./dist/popover.js"
     }
   },
   "files": [
