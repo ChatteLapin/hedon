@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.4.0 (2026-12-23)
 
 - `/autocomplete`: `attachAutocomplete`, suggestions while typing, from memory or a server; the app gets the chosen item.
 - `/popover`: `placeNear` keeps a panel next to its element and inside the window; `attachPopover` also closes it and gives the focus back.
