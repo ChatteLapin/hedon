@@ -54,8 +54,10 @@ export function attachAutocomplete(input, options) {
     const isOpen = () => closePopover !== null;
     function open() {
         set('aria-expanded', String(items.length > 0));
-        if (closePopover)
+        if (closePopover) {
+            closePopover.place(); // now, as the highlighted row is scrolled into view next
             return;
+        }
         panel.style.cssText = `box-sizing:border-box;min-width:${input.offsetWidth}px;overflow:auto`;
         closePopover = attachPopover(input, panel, { onClose: () => { closePopover = null; close(); } });
     }
@@ -178,10 +180,10 @@ export function attachAutocomplete(input, options) {
         failed = failure;
         list.removeAttribute('aria-busy');
         say(failed ? labels.failed : items.length ? '' : labels.empty);
-        highlight(same && active >= 0 ? active : autoSelectFirst && items.length ? 0 : -1);
+        open();
         if (!same)
             panel.scrollTop = 0;
-        open();
+        highlight(same && active >= 0 ? active : autoSelectFirst && items.length ? 0 : -1);
     }
     function draw(next, query) {
         const drawn = [];

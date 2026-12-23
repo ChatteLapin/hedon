@@ -19,6 +19,13 @@ export interface PopoverOptions extends PlaceOptions {
   onClose(reason: CloseReason): void;
 }
 
+/** Closes (or stops), when called. */
+export interface Placed {
+  (): void;
+  /** Places the panel now. It is placed again by itself in the next frame after its size has changed; this is for code that measures it before. */
+  place(): void;
+}
+
 /** Kept free at the edges of the window. */
 const MARGIN = 8;
 /** With less room than this beside the anchor, the panel may cover the anchor instead of shrinking further. */
@@ -26,16 +33,19 @@ const LEAST_HEIGHT = 120;
 const STYLES = ['position', 'left', 'top', 'right', 'bottom', 'margin-left', 'margin-top', 'margin-right', 'margin-bottom', 'max-width', 'max-height', 'z-index'];
 
 /** Places the panel and keeps it there while things scroll and change size. Returns a function that stops and puts the panel back as it was. */
-export function placeNear(anchor: Element, panel: HTMLElement, options: PlaceOptions = {}): () => void {
+export function placeNear(anchor: Element, panel: HTMLElement, options: PlaceOptions = {}): Placed {
   const { stop, own } = show(panel);
   const place = () => put(anchor, panel, options, own);
   const unwatch = watch(anchor, panel, place, (event) => {
     if (!inside(panel, event.target as Node)) place();
   }, place);
-  return () => {
+  let stopped = false;
+  return Object.assign(() => {
+    if (stopped) return;
+    stopped = true;
     unwatch();
     stop();
-  };
+  }, { place: () => { if (!stopped) place(); } });
 }
 
 interface Open {
@@ -72,7 +82,7 @@ function roots(node: Node): Node[] {
 }
 
 /** Opens the panel next to the anchor. Returns a function that closes it. */
-export function attachPopover(anchor: HTMLElement, panel: HTMLElement, options: PopoverOptions): () => void {
+export function attachPopover(anchor: HTMLElement, panel: HTMLElement, options: PopoverOptions): Placed {
   const doc = anchor.ownerDocument;
   const win = doc.defaultView!;
   let closed = false;
@@ -183,7 +193,7 @@ export function attachPopover(anchor: HTMLElement, panel: HTMLElement, options: 
   doc.addEventListener('keydown', onKey);
   doc.addEventListener('focusin', onFocus, true);
   doc.addEventListener('focusout', onBlur, true);
-  return () => finish(null);
+  return Object.assign(() => finish(null), { place: () => { if (!closed) place(); } });
 }
 
 /** The limits the panel came with, in its style attribute. */

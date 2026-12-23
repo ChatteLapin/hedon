@@ -16,10 +16,15 @@ export function placeNear(anchor, panel, options = {}) {
         if (!inside(panel, event.target))
             place();
     }, place);
-    return () => {
+    let stopped = false;
+    return Object.assign(() => {
+        if (stopped)
+            return;
+        stopped = true;
         unwatch();
         stop();
-    };
+    }, { place: () => { if (!stopped)
+            place(); } });
 }
 /** The open popovers, the newest last. */
 const OPEN = [];
@@ -181,7 +186,8 @@ export function attachPopover(anchor, panel, options) {
     doc.addEventListener('keydown', onKey);
     doc.addEventListener('focusin', onFocus, true);
     doc.addEventListener('focusout', onBlur, true);
-    return () => finish(null);
+    return Object.assign(() => finish(null), { place: () => { if (!closed)
+            place(); } });
 }
 /** Takes the panel out of the reach of overflow, transforms and modal dialogs. */
 function show(panel) {

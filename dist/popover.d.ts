@@ -15,7 +15,13 @@ export interface PopoverOptions extends PlaceOptions {
     /** It has closed by itself. Not called when you close it. */
     onClose(reason: CloseReason): void;
 }
+/** Closes (or stops), when called. */
+export interface Placed {
+    (): void;
+    /** Places the panel now. It is placed again by itself in the next frame after its size has changed; this is for code that measures it before. */
+    place(): void;
+}
 /** Places the panel and keeps it there while things scroll and change size. Returns a function that stops and puts the panel back as it was. */
-export declare function placeNear(anchor: Element, panel: HTMLElement, options?: PlaceOptions): () => void;
+export declare function placeNear(anchor: Element, panel: HTMLElement, options?: PlaceOptions): Placed;
 /** Opens the panel next to the anchor. Returns a function that closes it. */
-export declare function attachPopover(anchor: HTMLElement, panel: HTMLElement, options: PopoverOptions): () => void;
+export declare function attachPopover(anchor: HTMLElement, panel: HTMLElement, options: PopoverOptions): Placed;

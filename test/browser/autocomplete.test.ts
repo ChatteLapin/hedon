@@ -380,3 +380,19 @@ test('an answer that is no list, or a row that cannot be drawn, is a failure and
   assert.equal(await seen(at), 'Could not search');
   await at.close();
 });
+
+test('an arrow key right after the answer, before the next frame, still scrolls to the row', async () => {
+  const page = await open('limit: 50');
+  await page.keyboard.type('ann');
+  await asked(page, 1);
+  const inside = await page.evaluate(async () => {
+    (window as never as Win).asks[0]!.resolve(Array.from({ length: 40 }, (_, i) => ({ id: i, name: `Name ${i}` })));
+    for (let i = 0; i < 5; i++) await Promise.resolve(); // no frame in between
+    document.querySelector('#field')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true }));
+    const p = document.querySelector('[data-autocomplete]')!.getBoundingClientRect();
+    const o = document.querySelector('[aria-selected=true]')!.getBoundingClientRect();
+    return p.bottom <= innerHeight && o.bottom <= p.bottom && o.top >= p.top;
+  });
+  assert.equal(inside, true);
+  await page.close();
+});
