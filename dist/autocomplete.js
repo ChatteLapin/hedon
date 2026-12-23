@@ -34,6 +34,7 @@ export function attachAutocomplete(input, options) {
     const status = doc.createElement('div');
     status.setAttribute('role', 'status');
     status.style.cssText = 'position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap';
+    panel.dataset['hedonPart'] = status.dataset['hedonPart'] = '';
     (input.closest('label') ?? input).after(status, panel); // not inside a label, whose text names the field
     const before = new Map();
     function set(name, value) {

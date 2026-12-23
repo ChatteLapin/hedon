@@ -108,7 +108,8 @@ export function attachProgress(host: HTMLElement, options: ProgressOptions): Pro
     fill.style.width = still.matches ? '100%' : '40%';
     fill.style.opacity = still.matches ? '0.4' : '';
     if (!still.matches) {
-      moving = fill.animate([{ transform: 'translateX(-100%)' }, { transform: 'translateX(250%)' }], { duration: 1400, iterations: Infinity, easing: 'ease-in-out' });
+      const way = getComputedStyle(bar).direction === 'rtl' ? -1 : 1; // it starts at the right there
+      moving = fill.animate([{ transform: `translateX(${-100 * way}%)` }, { transform: `translateX(${250 * way}%)` }], { duration: 1400, iterations: Infinity, easing: 'ease-in-out' });
     }
   }
 

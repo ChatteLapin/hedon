@@ -108,7 +108,7 @@ export function attachImageStage(host, options = {}) {
             fit();
     }
     function onWheel(event) {
-        if (embedded && !event.ctrlKey && !event.metaKey)
+        if (!ready() || (embedded && !event.ctrlKey && !event.metaKey))
             return;
         event.preventDefault();
         const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? host.clientHeight : 1;

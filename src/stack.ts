@@ -56,7 +56,7 @@ function stepBack(win: Window, by: number): void {
   win.history.go(-by);
 }
 
-/** The panes are the children of `host`, in order. */
+/** The panes are the children of `host`, in order. What another part of hedon put beside its element is not one. */
 export function attachStack(host: HTMLElement, options: StackOptions): StackHandle {
   const { onBack } = options;
   const doc = host.ownerDocument;
@@ -69,7 +69,7 @@ export function attachStack(host: HTMLElement, options: StackOptions): StackHand
   let hostStyle: (() => void) | null = null;
   const focusIn = new Map<Element, HTMLElement>();
 
-  const panes = () => [...host.children] as HTMLElement[];
+  const panes = () => ([...host.children] as HTMLElement[]).filter((el) => !el.hasAttribute('data-hedon-part'));
 
   // ---- The screen ----
 

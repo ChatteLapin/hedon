@@ -23,6 +23,7 @@ function layerFor(doc, className) {
     const layer = doc.createElement('div');
     layer.id = `hedon-tip-${(count += 1)}`;
     layer.setAttribute('role', 'tooltip');
+    layer.dataset['hedonPart'] = '';
     layer.className = className;
     layer.hidden = true;
     // In the top layer where popovers exist, so a modal <dialog> or a full-screen element does not cover it.
@@ -137,9 +138,11 @@ export function attachTooltips(root = document, options = {}) {
         const arrow = side === 'top' || side === 'bottom'
             ? Math.min(Math.max(a.left + a.width / 2 - x, 8), tip.width - 8)
             : Math.min(Math.max(a.top + a.height / 2 - y, 8), tip.height - 8);
-        layer.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
+        // With `zoom` in CSS, lengths in styles are multiplied by it, and places on the screen are not.
+        const zoom = layer.currentCSSZoom || 1;
+        layer.style.transform = `translate(${Math.round(x / zoom)}px, ${Math.round(y / zoom)}px)`;
         layer.dataset['side'] = side;
-        layer.style.setProperty('--hedon-tip-arrow', `${Math.round(arrow)}px`);
+        layer.style.setProperty('--hedon-tip-arrow', `${Math.round(arrow / zoom)}px`);
     };
     const hide = () => {
         clearTimeout(hoverTimer);
@@ -151,6 +154,9 @@ export function attachTooltips(root = document, options = {}) {
         gone?.disconnect();
         setOpen(layer, false);
         layer.replaceChildren();
+        const home = doc.body ?? doc.documentElement;
+        if (layer.parentNode !== home)
+            home.append(layer);
     };
     const show = (el) => {
         clearTimeout(hoverTimer);
@@ -162,6 +168,10 @@ export function attachTooltips(root = document, options = {}) {
         const c = content(el);
         if (c === null)
             return;
+        // Outside a modal dialog everything is inert, also for screen readers: the tip goes in with its element.
+        const dialog = el.closest('dialog:modal');
+        if (dialog)
+            dialog.append(layer);
         layer.replaceChildren(c);
         layer.style.transform = 'translate(-10000px, 0)';
         setOpen(layer, true); // measured before it is placed
@@ -298,6 +308,7 @@ export function attachTooltips(root = document, options = {}) {
             byKeyboard = true;
         if (e.key === 'Escape' && shownFor) {
             hide();
+            e.preventDefault(); // one press closes one thing: not the dialog around it, too
             e.stopPropagation();
         }
     };

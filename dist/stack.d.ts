@@ -21,5 +21,5 @@ export interface StackHandle {
     setStacked(stacked: boolean): void;
     dispose(): void;
 }
-/** The panes are the children of `host`, in order. */
+/** The panes are the children of `host`, in order. What another part of hedon put beside its element is not one. */
 export declare function attachStack(host: HTMLElement, options: StackOptions): StackHandle;

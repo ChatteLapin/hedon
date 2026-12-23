@@ -33,7 +33,7 @@ function stepBack(win, by) {
     win.addEventListener('popstate', done);
     win.history.go(-by);
 }
-/** The panes are the children of `host`, in order. */
+/** The panes are the children of `host`, in order. What another part of hedon put beside its element is not one. */
 export function attachStack(host, options) {
     const { onBack } = options;
     const doc = host.ownerDocument;
@@ -45,7 +45,7 @@ export function attachStack(host, options) {
     const saved = new Map();
     let hostStyle = null;
     const focusIn = new Map();
-    const panes = () => [...host.children];
+    const panes = () => [...host.children].filter((el) => !el.hasAttribute('data-hedon-part'));
     // ---- The screen ----
     function draw(from) {
         for (const one of running)

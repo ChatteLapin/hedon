@@ -145,7 +145,7 @@ const off = attachTooltips(document, {
 - Touch and pen: a 450 ms long press; moving more than 10 px cancels it. The tip stays after the finger lifts, until the next touch or scroll. The one click that follows a long press is swallowed, and only that one. Text fields keep their own long press. Text selection is off during the press only.
 - Keyboard: on focus reached with Tab, not on focus from a click or tap (text fields included). Escape closes it. When Tab scrolls a far element into view, the tip follows it.
 - It is measured before it is placed, flips to the other side when it does not fit, and stays inside the viewport.
-- The layer has `role="tooltip"`, and the element gets `aria-describedby` while it is shown (only its own id is added and taken out). It is a manual popover where browsers have them, so a modal `<dialog>` does not cover it; the popover's default border, padding and colours apply until your styles set them. An element taken out of the page takes its tip with it.
+- The layer has `role="tooltip"`, and the element gets `aria-describedby` while it is shown (only its own id is added and taken out). It is a manual popover where browsers have them, so a modal `<dialog>` does not cover it, and while it is shown for an element in one, the layer is inside that dialog (outside, it would be inert for screen readers); the popover's default border, padding and colours apply until your styles set them. An element taken out of the page takes its tip with it.
 - The tip cannot be clicked or hovered: never put links, or what the person must know, only in it.
 - Looks are yours. Style `[role="tooltip"]` (or `className`). While shown it has `data-side` (`top`, `bottom`, `left`, `right`) and `--hedon-tip-arrow`, the distance along that side to the element's middle, for an arrow.
 
@@ -408,7 +408,7 @@ narrow.onchange = () => stack.setStacked(narrow.matches);
 stack.setDepth(state.depth);
 ```
 
-- The panes are the children of the host, in order; give the host a height. When stacked, one is shown and the others are `inert`. Side by side, the layout is yours and nothing is touched.
+- The panes are the children of the host, in order (what another part of hedon puts beside its element does not count); give the host a height. When stacked, one is shown and the others are `inert`. Side by side, the layout is yours and nothing is touched.
 - `setDepth` slides; the browser's own back does not, as the browser has an animation for it. Return `false` from `onBack` to refuse.
 - Only keys that begin with `hedon:` are added to `history.state`. A router that replaces the state must keep the keys it does not know.
 - More than one stack on a page: give each a `name`.

@@ -132,7 +132,7 @@ export function attachImageStage(host: HTMLElement, options: ImageStageOptions =
   }
 
   function onWheel(event: WheelEvent): void {
-    if (embedded && !event.ctrlKey && !event.metaKey) return;
+    if (!ready() || (embedded && !event.ctrlKey && !event.metaKey)) return;
     event.preventDefault();
     const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? host.clientHeight : 1;
     const by = Math.max(-100, Math.min(100, event.deltaY * unit));

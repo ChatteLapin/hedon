@@ -308,7 +308,7 @@ export function attachAction(host: HTMLElement, action: Action<never> | Action<v
     // Not `disabled`: that would drop the keyboard focus.
     button.setAttribute('aria-disabled', String(!now.pressable));
     if (cancel) {
-      if (!now.canCancel && doc.activeElement === cancel) button.focus();
+      if (!now.canCancel && (host.getRootNode() as Document | ShadowRoot).activeElement === cancel) button.focus();
       toggle(cancel, now.canCancel, 'inline-block');
     }
     const below = now.error ?? now.notice;

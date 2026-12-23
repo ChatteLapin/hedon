@@ -11,6 +11,7 @@ const OPEN = [];
 const watchers = new Set();
 /** What the page had of its own, and what we have made of it. */
 const padding = {};
+let returned = null;
 let last = { width: 0, side: 'right', zIndex: 0 };
 /** Tells the drawer opened last: now, and whenever it changes. */
 export function watchDrawers(callback) {
@@ -32,11 +33,8 @@ function tell(doc) {
         const now = body.style.getPropertyValue(name);
         let pad = padding[side];
         // Someone else has set it meanwhile (a dialog that stops scrolling, say): theirs until they put ours back.
-        if (pad && now && now !== pad.ours) {
-            if (!OPEN.length)
-                delete padding[side];
+        if (pad && now && now !== pad.ours)
             continue;
-        }
         if (!by && !pad)
             continue;
         if (!pad || !now)
@@ -59,6 +57,17 @@ function tell(doc) {
                 body.removeAttribute('style');
         }
     }
+    // The last drawer has closed while the padding was someone else's: when they put ours back, it goes.
+    const waiting = ['left', 'right'].some((side) => padding[side] && !pushed(side));
+    if (waiting && !returned) {
+        returned = new MutationObserver(() => tell(doc));
+        returned.observe(body, { attributes: true, attributeFilter: ['style'] });
+    }
+    else if (!waiting && returned) {
+        returned.disconnect();
+        returned = null;
+    }
+    returned?.takeRecords(); // what was written above is ours: hearing of it would go round for ever
     if (top) {
         const free = doc.documentElement.clientWidth - next.width;
         root.setProperty(VARS[0], `${next.width}px`);
@@ -92,6 +101,7 @@ export function attachDrawer(panel, options) {
     edge.setAttribute('aria-label', resizeLabel);
     edge.tabIndex = 0;
     edge.dataset['drawerEdge'] = side;
+    edge.dataset['hedonPart'] = '';
     edge.style.cssText = 'position:fixed;top:0;bottom:0;width:9px;cursor:col-resize;touch-action:none';
     panel.style.boxSizing = 'border-box';
     panel.style.position = 'fixed';
@@ -100,6 +110,14 @@ export function attachDrawer(panel, options) {
     panel.style.setProperty(side === 'right' ? 'left' : 'right', 'auto');
     panel.after(edge);
     const self = { push: pushContent, state: { width: 0, side, zIndex: 0 } };
+    if (!OPEN.length) {
+        for (const at of ['left', 'right']) {
+            // Ours and some more: made from ours, so it is still to come back. Anything less is the page's own by now.
+            const now = parseFloat(doc.body.style.getPropertyValue(`padding-${at}`));
+            if (!(now >= parseFloat(padding[at]?.ours ?? '')))
+                delete padding[at];
+        }
+    }
     OPEN.push(self);
     const seen = () => doc.documentElement.clientWidth;
     const least = () => Math.min(LEAST, Math.max(0, seen() - PAGE_LEAST));
@@ -162,8 +180,12 @@ export function attachDrawer(panel, options) {
         edge.setAttribute('data-dragging', '');
     }
     function onMove(event) {
-        if (event.pointerId === drag?.id)
+        if (event.pointerId !== drag?.id)
+            return;
+        if (event.buttons)
             resize(widthAt(event) + drag.offset);
+        else
+            onUp(event); // let go where we could not see it, over a menu for example
     }
     function onUp(event) {
         if (event.pointerId !== drag?.id)

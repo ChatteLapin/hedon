@@ -9,7 +9,7 @@ export interface PlaceOptions {
     /** Between the anchor and the panel, in pixels. Default 4. */
     gap?: number;
 }
-/** 'parent': the panel this one was opened from has closed. 'removed': the anchor or the panel is no longer on the page. */
+/** 'parent': the panel this one was opened from has closed. 'removed': the anchor or the panel is no longer on the page, or was put away with what is around it (a dialog that closed, a hidden part). */
 export type CloseReason = 'outside' | 'escape' | 'scroll' | 'resize' | 'parent' | 'removed';
 export interface PopoverOptions extends PlaceOptions {
     /** It has closed by itself. Not called when you close it. */

@@ -1,5 +1,21 @@
 # Changelog
 
+## Unreleased
+
+Fixes from a full review. Nothing needs changing in calling code.
+
+- `/stack`: what another part puts beside its element (the status line of a reorderable list, the edge of a drawer) no longer counts as a pane. Opening the detail of such a list showed an empty screen.
+- `/reorder`: with two on the same element, detaching one no longer stops the other. Dragging an item with radio buttons no longer clears the choice.
+- `/tooltips`: inside a modal dialog, the tip is read out by screen readers. Escape closes the tip only, not the dialog as well.
+- `/popover`: closes (`'removed'`) when a part around it is put away (a dialog that closed, an inert or hidden part) or when the panel is moved on the page. It stayed open before and took the next Escape.
+- `/files`: a paste no longer reaches a zone that is inert, invisible or behind a modal dialog.
+- `/textarea`: a field changed while hidden gets the right height when it is shown again. Holding Ctrl+Enter submits once.
+- `/drawer`: the room it made goes away also when it closes while another part (a scroll lock, say) holds the page's padding. A drag that ended out of sight ends.
+- `/stage`: the wheel scrolls the page while there is no image to zoom.
+- `/action`: in a shadow root, the focus goes back to the button after a cancel.
+- `/progress`: from right to left, the bar without a value crosses the whole track.
+- `/popover`, `/tooltips`: in the right place on pages that use `zoom` in CSS, in browsers that tell the zoom (`currentCSSZoom`).
+
 ## 0.5.0 (2026-12-23)
 
 - `/stage`: `attachImageStage`, zooming and moving an image inside a frame, with a mouse, a trackpad, fingers or keys.
