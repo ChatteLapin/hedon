@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.5.0 (2026-12-23)
 
 - `/stage`: `attachImageStage`, zooming and moving an image inside a frame, with a mouse, a trackpad, fingers or keys.
 - `/drawer`: `attachDrawer`, a side panel whose width can be changed; `watchDrawers` and CSS variables let the page and dialogs make room.
