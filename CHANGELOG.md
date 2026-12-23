@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- `/stage`: `attachImageStage`, zooming and moving an image inside a frame, with a mouse, a trackpad, fingers or keys.
+- `/drawer`: `attachDrawer`, a side panel whose width can be changed; `watchDrawers` and CSS variables let the page and dialogs make room.
+- `/reorder`: `attachReorder`, changing the order of items with a mouse, a finger or the keyboard; `attachClickGuard` drops the click that follows a drag.
+- `/stack`: `attachStack`, one pane at a time on narrow displays, with the browser's back button.
+
 ## 0.4.0 (2026-12-23)
 
 - `/autocomplete`: `attachAutocomplete`, suggestions while typing, from memory or a server; the app gets the chosen item.
