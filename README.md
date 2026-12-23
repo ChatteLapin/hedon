@@ -9,6 +9,8 @@ A *hedon* is a unit of pleasure, from the old idea of weighing pleasure against 
 - **`/tooltips`** — one tooltip layer for mouse, touch and keyboard: quick to appear, never off screen, reachable by long press and by Tab, unlike the title attribute.
 - **`/segmented`** — choosing one of a few options that are all visible, such as day, week and month, with buttons that say which one is chosen.
 - **`/fit`** — how many overlapping avatars or thumbnails fit in a row, and when to show "+N".
+- **`/progress`** — what a long wait is doing: the steps, and how much is left. A refresh leaves the content in place.
+- **`/reload`** — suggests a reload only when it would help (a new version, a missing part, connection trouble), and never does it by itself.
 - **`/files`** — one entry for files that are picked, dropped or pasted, with checks for type, size and count. Dropping beside the zone no longer makes the browser open the file.
 
 These are made for ChatteLapin's own products. They are free to use, but support and answers to issues are not promised. Parts for text (vertical Japanese, typesetting) are in [agate](https://github.com/ChatteLapin/agate).
@@ -190,6 +192,66 @@ const { shown, more } = fitCount({
 - `moreWidth` is the width of "+N" itself. It widens with its digits, so give a function of N unless its width is fixed.
 - It only calculates. Call it again when the space changes (`ResizeObserver`), and measure an element that fills the free space: if its width follows the number of items shown, measuring goes round in circles.
 - "+3" alone says little to a screen reader. Give it a text such as "3 more people".
+
+## Progress
+
+```ts
+import { attachProgress } from '@chattelapin/hedon/progress';
+
+const progress = attachProgress(document.querySelector<HTMLElement>('#orders')!, {
+  mode: 'block',           // the first load; 'inline' for a refresh
+  label: 'Loading orders', // the bar's name for screen readers
+});
+try {
+  progress.step('Reading the orders');
+  const orders = await read((done, total) => progress.count(done, total));
+  progress.step('Sorting');
+  show(sort(orders));
+} finally {
+  progress.done();
+}
+```
+
+- `block` hides the elements in the host (not text put straight into it) and lists the steps, each below the one before. `inline` leaves the content alone (selection, scrolling, unsaved text) and puts a thin bar and one line above it.
+- `inline` moves the content down by its own height while it is there. Where that matters, attach it to an empty element of a fixed height above the content.
+- With a count the bar fills, from 4% so that it can be seen, and "3 / 10" is shown (`countText` changes that). Without one, or when the total is 0 or unknown, it moves without a value. It never invents a percentage. A new step starts without a count.
+- Steps are announced politely; counts are not announced. The first text appears after 100 ms, because screen readers miss text that arrives together with its live region.
+- Focus inside the host is given back after `block`. An element whose `display` you changed in the meantime is left as you set it.
+- With `prefers-reduced-motion` the moving bar stands still.
+- Call `done()` when it failed, too, and then show why.
+- Looks: `--hedon-bar`, `--hedon-bar-track` and `--hedon-bar-size` for the bar, `[data-progress]`, `[data-count]` and `[aria-current="step"]` for the rest.
+
+## Reload prompt
+
+```ts
+import { attachReloadPrompt } from '@chattelapin/hedon/reload';
+
+const prompt = attachReloadPrompt(document.querySelector<HTMLElement>('#notices')!, {
+  currentVersion: VERSION,
+  latestVersion: async () => {
+    const res = await fetch('/version.txt', { cache: 'no-store' });
+    return res.ok ? (await res.text()).trim() : null; // null: cannot tell, so nothing is shown
+  },
+  labels: {
+    connection: 'The connection was lost for a moment. Reloading may help.',
+    missing: 'This page is out of date and part of it could not be loaded.',
+    version: 'A new version is ready.',
+    reload: 'Reload',
+    close: 'Not now',
+  },
+});
+
+prompt.reportFailure();     // a read failed: no connection, or 502, 503, 504
+prompt.reportMissingPart(); // a script or style of this version is gone from the server
+```
+
+- It never reloads by itself: there may be unsaved text on the page.
+- Connection trouble shows after two reported failures within 10 seconds. Do not report input errors, a plain 500, or requests your app aborted.
+- While the device is offline no notice is shown, and one already shown goes away, because a reload then would lose the page. It comes once the device is online again.
+- The version is checked when the tab becomes visible again and every 15 minutes, only while visible and at most once a minute.
+- One notice at a time: a missing part comes before connection trouble, and that before a new version. The first two are `role="alert"`; a new version is `role="status"`, as it is not urgent.
+- Closing a failure keeps all notices away for 60 seconds. Closing a new version keeps that one away for an hour; failures still show.
+- It does not take the focus. Style `[data-reload="connection"]`, `"missing"` and `"version"`.
 
 ## Files
 

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `/progress`: `attachProgress`, what a long wait is doing, in place of the content or above it.
+- `/reload`: `attachReloadPrompt`, suggests a reload when it would help: a new version, a missing part, or connection trouble.
 - `/segmented`: `attachSegmented`, choosing one of a few visible options with toggle buttons.
 - `/fit`: `fitCount`, how many overlapping items fit in a row and when to show "+N".
 
