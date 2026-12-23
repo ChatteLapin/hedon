@@ -27,6 +27,14 @@
     "./tooltips": {
       "types": "./dist/tooltips.d.ts",
       "default": "./dist/tooltips.js"
+    },
+    "./segmented": {
+      "types": "./dist/segmented.d.ts",
+      "default": "./dist/segmented.js"
+    },
+    "./fit": {
+      "types": "./dist/fit.d.ts",
+      "default": "./dist/fit.js"
     }
   },
   "files": [

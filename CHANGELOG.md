@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- `/segmented`: `attachSegmented`, choosing one of a few visible options with toggle buttons.
+- `/fit`: `fitCount`, how many overlapping items fit in a row and when to show "+N".
+
 ## 0.2.0 (2026-12-23)
 
 - `/tooltips`: `attachTooltips`, one tooltip layer for mouse, touch (long press) and keyboard (Tab), placed inside the viewport.

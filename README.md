@@ -7,6 +7,8 @@ A *hedon* is a unit of pleasure, from the old idea of weighing pleasure against 
 - **`/action`** — a button that tells what it is doing: "Removing the background…" → "Building…" → "Done" → back. It keeps its size, cannot be pressed twice, can be cancelled, and shows why it failed right below.
 - **`/textarea`** — a textarea that grows with what is written, up to half the visible height; sends on Cmd/Ctrl+Enter but never while an input method is composing; keeps a draft on the device so nothing is lost when the page closes.
 - **`/tooltips`** — one tooltip layer for mouse, touch and keyboard: quick to appear, never off screen, reachable by long press and by Tab, unlike the title attribute.
+- **`/segmented`** — choosing one of a few options that are all visible, such as day, week and month, with buttons that say which one is chosen.
+- **`/fit`** — how many overlapping avatars or thumbnails fit in a row, and when to show "+N".
 - **`/files`** — one entry for files that are picked, dropped or pasted, with checks for type, size and count. Dropping beside the zone no longer makes the browser open the file.
 
 These are made for ChatteLapin's own products. They are free to use, but support and answers to issues are not promised. Parts for text (vertical Japanese, typesetting) are in [agate](https://github.com/ChatteLapin/agate).
@@ -138,6 +140,56 @@ const off = attachTooltips(document, {
 - The layer has `role="tooltip"`, and the element gets `aria-describedby` while it is shown (only its own id is added and taken out). It is a manual popover where browsers have them, so a modal `<dialog>` does not cover it; the popover's default border, padding and colours apply until your styles set them. An element taken out of the page takes its tip with it.
 - The tip cannot be clicked or hovered: never put links, or what the person must know, only in it.
 - Looks are yours. Style `[role="tooltip"]` (or `className`). While shown it has `data-side` (`top`, `bottom`, `left`, `right`) and `--hedon-tip-arrow`, the distance along that side to the element's middle, for an arrow.
+
+## Segmented control
+
+```html
+<div id="range" aria-label="Range">
+  <button data-value="day">Day</button>
+  <button data-value="week">Week</button>
+  <button data-value="month">Month</button>
+</div>
+```
+
+```ts
+import { attachSegmented } from '@chattelapin/hedon/segmented';
+
+const range = attachSegmented<'day' | 'week' | 'month'>(document.querySelector<HTMLElement>('#range')!, {
+  value: 'week', // null when none is chosen
+  onChange: (value) => show(value),
+});
+
+range.set('day'); // from code; onChange is not called
+range.dispose();
+```
+
+- At most one option is chosen. Pressing the chosen one again does nothing; it does not clear it.
+- The group gets `role="group"` and each button `aria-pressed`. Give the group a name (`aria-label` or `aria-labelledby`).
+- Every button is a Tab stop. This is not the radio model, with one Tab stop and arrow keys; do not add `role="radio"` to it.
+- Buttons without a `type` get `type="button"`, so they do not submit a form around them. `disabled` and `aria-disabled="true"` options cannot be chosen.
+- After adding or replacing buttons, call `set` with the current value.
+- Looks are yours: style `[data-chosen]`. If the labels do not fit, let the group wrap or scroll rather than shorten them.
+- For a value sent with a form, plain radio inputs are the better choice.
+
+## Fitting a row, and "+N"
+
+```ts
+import { fitCount } from '@chattelapin/hedon/fit';
+
+const { shown, more } = fitCount({
+  width: row.clientWidth,
+  count: people.length,
+  size: 32,
+  overlap: 8, // each covers the one before it by this much; negative for a gap
+  moreWidth: (n) => 14 + 8 * String(n).length, // or a number
+  moreOverlap: 8, // the same, for "+N" over the last item shown; default 0
+});
+```
+
+- If everything fits, everything is shown and `more` is 0. Otherwise room for "+N" is kept first, then as many items as fit beside it; then only "+N"; and if even that does not fit, both are 0.
+- `moreWidth` is the width of "+N" itself. It widens with its digits, so give a function of N unless its width is fixed.
+- It only calculates. Call it again when the space changes (`ResizeObserver`), and measure an element that fills the free space: if its width follows the number of items shown, measuring goes round in circles.
+- "+3" alone says little to a screen reader. Give it a text such as "3 more people".
 
 ## Files
 
