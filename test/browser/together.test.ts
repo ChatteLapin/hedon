@@ -278,3 +278,38 @@ test('popover: a dialog as the panel stays open; an anchor put away with its par
     assert.deepEqual(await page.evaluate('window.reasons'), ['removed']);
   });
 });
+
+test('drawer: opened again while the padding is held by someone else, nothing is left or added up', async () => {
+  await withPage('<aside id="r">r</aside>', `
+    import { attachDrawer } from '/drawer.js';
+    window.open1 = () => attachDrawer($('r'), { resizeLabel: 'Width', pushContent: true, defaultWidth: 400 })`, async (page) => {
+    const seen = await page.evaluate(async () => {
+      const open = (window as never as { open1(): () => void }).open1;
+      const pad = () => document.body.style.paddingRight;
+      const turn = () => new Promise((done) => setTimeout(done, 50));
+      const out: string[] = [];
+      let close = open();
+      const was = pad();
+      document.body.style.paddingRight = `${parseFloat(was) + 15}px`;
+      close();
+      close = open();
+      out.push(pad());
+      document.body.style.paddingRight = was;
+      await turn();
+      out.push(pad());
+      close();
+      await turn();
+      out.push(pad());
+      close = open();
+      out.push(pad());
+      document.body.style.paddingRight = '20px'; // the page's own, for good
+      close();
+      close = open();
+      out.push(pad());
+      close();
+      out.push(pad());
+      return out;
+    });
+    assert.deepEqual(seen, ['415px', '400px', '', '400px', '420px', '20px']);
+  });
+});

@@ -110,9 +110,13 @@ export function attachDrawer(panel, options) {
     panel.style.setProperty(side === 'right' ? 'left' : 'right', 'auto');
     panel.after(edge);
     const self = { push: pushContent, state: { width: 0, side, zIndex: 0 } };
-    if (!OPEN.length) { // what someone else has set by now is the page's own
-        delete padding.left;
-        delete padding.right;
+    if (!OPEN.length) {
+        for (const at of ['left', 'right']) {
+            // Ours and some more: made from ours, so it is still to come back. Anything less is the page's own by now.
+            const now = parseFloat(doc.body.style.getPropertyValue(`padding-${at}`));
+            if (!(now >= parseFloat(padding[at]?.ours ?? '')))
+                delete padding[at];
+        }
     }
     OPEN.push(self);
     const seen = () => doc.documentElement.clientWidth;
