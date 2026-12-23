@@ -14,7 +14,7 @@ Fixes from a full review. Nothing needs changing in calling code.
 - `/stage`: the wheel scrolls the page while there is no image to zoom.
 - `/action`: in a shadow root, the focus goes back to the button after a cancel.
 - `/progress`: from right to left, the bar without a value crosses the whole track.
-- `/popover`, `/tooltips`: in the right place on pages that use `zoom` in CSS.
+- `/popover`, `/tooltips`: in the right place on pages that use `zoom` in CSS, in browsers that tell the zoom (`currentCSSZoom`).
 
 ## 0.5.0 (2026-12-23)
 

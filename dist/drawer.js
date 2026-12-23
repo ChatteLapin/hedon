@@ -67,6 +67,7 @@ function tell(doc) {
         returned.disconnect();
         returned = null;
     }
+    returned?.takeRecords(); // what was written above is ours: hearing of it would go round for ever
     if (top) {
         const free = doc.documentElement.clientWidth - next.width;
         root.setProperty(VARS[0], `${next.width}px`);

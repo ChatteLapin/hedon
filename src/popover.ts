@@ -70,7 +70,7 @@ function inside(parent: Node, node: Node | null): boolean {
 /** Whether something around it was put away: a closed dialog, a hidden or an inert part. An anchor hidden by a style alone does not count: it may show on hover only. */
 function away(node: Element): boolean {
   for (let at: Element | null = node; at; at = at.parentElement ?? (at.getRootNode() as ShadowRoot).host ?? null) {
-    if (at.hasAttribute('inert') || (at !== node && at.hasAttribute('hidden')) || (at.localName === 'dialog' && !at.hasAttribute('open'))) return true;
+    if (at.hasAttribute('inert') || (at !== node && (at.hasAttribute('hidden') || (at.localName === 'dialog' && !at.hasAttribute('open'))))) return true;
   }
   return false;
 }
@@ -191,7 +191,7 @@ export function attachPopover(anchor: HTMLElement, panel: HTMLElement, options: 
 
   const unwatch = watch(anchor, panel, place, onScroll, onResize);
   const gone = new MutationObserver(() => {
-    if (!anchor.isConnected || !panel.isConnected || away(panel) || (away(anchor) && getComputedStyle(anchor).visibility !== 'visible')) finish('removed');
+    if (!anchor.isConnected || !panel.isConnected || away(panel) || (away(anchor) && (!anchor.getClientRects().length || getComputedStyle(anchor).visibility !== 'visible'))) finish('removed');
     else if (panel.hasAttribute('popover') && !panel.matches(':popover-open')) finish('removed'); // moved on the page: that hides it
   });
   for (const root of new Set([...roots(anchor), ...roots(panel)])) gone.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ['inert', 'hidden', 'open'] });

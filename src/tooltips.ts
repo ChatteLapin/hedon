@@ -36,6 +36,7 @@ function layerFor(doc: Document, className: string): HTMLElement {
   const layer = doc.createElement('div');
   layer.id = `hedon-tip-${(count += 1)}`;
   layer.setAttribute('role', 'tooltip');
+  layer.dataset['hedonPart'] = '';
   layer.className = className;
   layer.hidden = true;
   // In the top layer where popovers exist, so a modal <dialog> or a full-screen element does not cover it.
@@ -117,9 +118,8 @@ export function attachTooltips(root: Document | Element = document, options: Att
 
   const place = (el: Element) => {
     const want = (el.getAttribute('data-tip-pos') ?? 'top') as TipSide | 'cursor';
-    const page = doc.documentElement as HTMLElement & { currentCSSZoom?: number };
-    const vw = page.clientWidth * (page.currentCSSZoom || 1);
-    const vh = page.clientHeight * (page.currentCSSZoom || 1);
+    const vw = doc.documentElement.clientWidth;
+    const vh = doc.documentElement.clientHeight;
     const tip = layer.getBoundingClientRect();
     let a = el.getBoundingClientRect();
     if (want === 'cursor') a = new DOMRect(lastPointer.x, lastPointer.y, 0, 0);
@@ -174,8 +174,8 @@ export function attachTooltips(root: Document | Element = document, options: Att
     const c = content(el);
     if (c === null) return;
     // Outside a modal dialog everything is inert, also for screen readers: the tip goes in with its element.
-    const dialog = el.closest('dialog');
-    if (dialog?.matches(':modal')) dialog.append(layer);
+    const dialog = el.closest('dialog:modal');
+    if (dialog) dialog.append(layer);
     layer.replaceChildren(c);
     layer.style.transform = 'translate(-10000px, 0)';
     setOpen(layer, true); // measured before it is placed

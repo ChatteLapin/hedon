@@ -226,6 +226,55 @@ test('popover and tooltip: beside their element also with zoom in CSS', async ()
     await page.mouse.move(b.left + 5, b.top + 5);
     await page.waitForFunction(() => document.querySelector('[role=tooltip]:not([hidden])'));
     const t = await box('[role=tooltip]');
+    await page.evaluate(() => { const e = document.getElementById('b')!; e.style.left = 'auto'; e.style.right = '0'; e.dataset['tip'] = 'A rather long explanation near the edge'; });
+    await page.mouse.move(5, 400);
+    await page.mouse.move((await box('#b')).left + 5, b.top + 5);
+    await page.waitForFunction(() => document.querySelector('[role=tooltip]:not([hidden])')?.textContent?.startsWith('A rather'));
+    assert.ok((await box('[role=tooltip]')).right <= 800);
     assert.ok(t.bottom <= b.top + 1 && Math.abs((t.left + t.right) / 2 - (b.left + b.right) / 2) < 3, JSON.stringify({ b, t }));
   }, '<html lang="en" style="zoom:1.5">');
+});
+
+test('drawer: with one still open on the other side, giving back the padding does not go round for ever', async () => {
+  await withPage('<aside id="l">l</aside><aside id="r">r</aside>', `
+    import { attachDrawer } from '/drawer.js';
+    attachDrawer($('l'), { side: 'left', resizeLabel: 'Width', pushContent: true, defaultWidth: 300 });
+    window.off = attachDrawer($('r'), { resizeLabel: 'Width', pushContent: true, defaultWidth: 300 })`, async (page) => {
+    const was = await page.evaluate(() => document.body.style.paddingRight);
+    await page.evaluate(() => { document.body.style.paddingRight = '315px'; (window as never as { off(): void }).off(); });
+    await page.evaluate(() => { document.body.style.overflow = 'hidden'; });
+    await frames(page);
+    await page.evaluate((p) => { document.body.style.paddingRight = p; }, was);
+    await page.waitForFunction(() => document.body.style.paddingRight === '');
+    assert.equal(await page.evaluate(() => document.body.style.paddingLeft), '300px');
+  });
+});
+
+test('tooltips: in a dialog that is a stack, and outside it afterwards', async () => {
+  await withPage('<dialog id="d" style="height:200px"><div><button id="in" data-tip="Inside">in</button></div><div>detail</div></dialog><button id="out" data-tip="Outside" style="margin:100px">out</button>', `
+    import { attachStack } from '/stack.js'; import { attachTooltips } from '/tooltips.js';
+    attachTooltips(); $('d').showModal(); attachStack($('d'), { depth: 0, stacked: true, onBack() {} })`, async (page) => {
+    const seen = (text: string) => page.waitForFunction((t) => {
+      const tip = document.querySelector('[role=tooltip]:not([hidden])') as HTMLElement | null;
+      return tip?.textContent === t && getComputedStyle(tip).visibility === 'visible' && !tip.inert;
+    }, text);
+    await page.hover('#in');
+    await seen('Inside');
+    await page.evaluate(() => (document.getElementById('d') as HTMLDialogElement).close());
+    await page.hover('#out');
+    await seen('Outside');
+  });
+});
+
+test('popover: a dialog as the panel stays open; an anchor put away with its part closes it', async () => {
+  await withPage('<div id="part"><button id="a">A</button></div><dialog id="p">panel</dialog><i id="other"></i>', `
+    import { attachPopover } from '/popover.js';
+    window.reasons = []; attachPopover($('a'), $('p'), { onClose: (r) => window.reasons.push(r) })`, async (page) => {
+    await page.evaluate(() => document.getElementById('other')!.append('x'));
+    await frames(page);
+    assert.deepEqual(await page.evaluate('window.reasons'), []);
+    await page.evaluate(() => { document.getElementById('part')!.hidden = true; });
+    await frames(page);
+    assert.deepEqual(await page.evaluate('window.reasons'), ['removed']);
+  });
 });

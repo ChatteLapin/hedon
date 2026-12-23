@@ -42,7 +42,7 @@ function inside(parent, node) {
 /** Whether something around it was put away: a closed dialog, a hidden or an inert part. An anchor hidden by a style alone does not count: it may show on hover only. */
 function away(node) {
     for (let at = node; at; at = at.parentElement ?? at.getRootNode().host ?? null) {
-        if (at.hasAttribute('inert') || (at !== node && at.hasAttribute('hidden')) || (at.localName === 'dialog' && !at.hasAttribute('open')))
+        if (at.hasAttribute('inert') || (at !== node && (at.hasAttribute('hidden') || (at.localName === 'dialog' && !at.hasAttribute('open')))))
             return true;
     }
     return false;
@@ -182,7 +182,7 @@ export function attachPopover(anchor, panel, options) {
     }
     const unwatch = watch(anchor, panel, place, onScroll, onResize);
     const gone = new MutationObserver(() => {
-        if (!anchor.isConnected || !panel.isConnected || away(panel) || (away(anchor) && getComputedStyle(anchor).visibility !== 'visible'))
+        if (!anchor.isConnected || !panel.isConnected || away(panel) || (away(anchor) && (!anchor.getClientRects().length || getComputedStyle(anchor).visibility !== 'visible')))
             finish('removed');
         else if (panel.hasAttribute('popover') && !panel.matches(':popover-open'))
             finish('removed'); // moved on the page: that hides it

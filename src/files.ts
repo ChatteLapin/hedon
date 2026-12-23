@@ -121,13 +121,12 @@ function isTyping(event: Event): boolean {
 /** Whether the person cannot use the zone now: not on screen, inert, or behind a modal dialog. */
 function outOfReach(zone: HTMLElement, event: Event): boolean {
   if (!zone.getClientRects().length || getComputedStyle(zone).visibility !== 'visible') return true;
-  const { target } = event;
-  const all = [...zone.ownerDocument.querySelectorAll('dialog[open]')].filter((el) => el.matches(':modal'));
-  const modal = all.find((el) => el === (target as Element).closest?.('dialog')) ?? all[all.length - 1];
-  let covered = !!modal;
+  const modals = [...zone.ownerDocument.querySelectorAll('dialog:modal')];
+  const front = (event.target as Element).closest?.('dialog:modal'); // null: which of several is in front is not known
+  let covered = modals.length > 0;
   for (let at: Element | null = zone; at; at = at.parentElement ?? (at.getRootNode() as ShadowRoot).host ?? null) {
     if (at.hasAttribute('inert')) return true;
-    if (at === modal) covered = false;
+    if (front ? at === front : modals.includes(at)) covered = false;
   }
   return covered;
 }
