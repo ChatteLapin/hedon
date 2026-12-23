@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.0 (2026-12-23)
 
 - `/progress`: `attachProgress`, what a long wait is doing, in place of the content or above it.
 - `/reload`: `attachReloadPrompt`, suggests a reload when it would help: a new version, a missing part, or connection trouble.
