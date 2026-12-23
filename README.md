@@ -13,6 +13,10 @@ A *hedon* is a unit of pleasure, from the old idea of weighing pleasure against 
 - **`/reload`** — suggests a reload only when it would help (a new version, a missing part, connection trouble), and never does it by itself.
 - **`/popover`** — a menu, a list or a small panel next to its element: never cut off by a scrolling parent, never off screen, closed when it should be.
 - **`/autocomplete`** — suggestions while typing, from memory or a server. Safe with input methods, late answers and slow networks.
+- **`/stage`** — looking closely at an image: zoom to where the pointer or the fingers are, move it, and get back to the whole.
+- **`/drawer`** — a side panel that stays open while one works, as wide as the person likes, without covering dialogs' middle.
+- **`/reorder`** — changing the order of a list by dragging, by finger, or with the keyboard alone.
+- **`/stack`** — list, detail and further detail, one at a time on a phone, where back does what one expects.
 - **`/files`** — one entry for files that are picked, dropped or pasted, with checks for type, size and count. Dropping beside the zone no longer makes the browser open the file.
 
 These are made for ChatteLapin's own products. They are free to use, but support and answers to issues are not promised. Parts for text (vertical Japanese, typesetting) are in [agate](https://github.com/ChatteLapin/agate).
@@ -317,6 +321,98 @@ const off = attachAutocomplete<Person>(field, {
 - The list is placed by `/popover`, at least as wide as the field. It is put right after the field, or after a label around it.
 - Give the field a label. It gets `role="combobox"` and what belongs to it. Style `[data-autocomplete]`, `[role="option"][aria-selected="true"]`, `[data-heading]` and `[data-message]`.
 - An error thrown by `source` or `renderItem`, or an answer that is not an array, is shown as a failure and written to the console.
+
+## Image stage
+
+```ts
+import { attachImageStage } from '@chattelapin/hedon/stage';
+
+const stage = attachImageStage(document.querySelector<HTMLElement>('#frame')!, {
+  onChange: ({ scale }) => { percent.textContent = `${Math.round(scale * 100)}%`; },
+});
+zoomIn.onclick = () => stage.zoomBy(1.25);
+whole.onclick = () => stage.fit();
+```
+
+- The frame needs a size of its own, an `<img>` with an `alt`, and a name if the image alone does not say what it is. Your buttons may be inside it.
+- Wheel, trackpad pinch, two fingers, double click or double tap, `+` `-` `0` and the arrow keys. It never goes smaller than fitted, and up to 8 times that, or to actual size if that is more.
+- In a page that scrolls, set `embedded: true`: the wheel zooms only with Cmd/Ctrl, and one finger scrolls the page until the image is zoomed.
+- `data-zoomed` and `data-dragging` on the frame are for cursors. An SVG without a size of its own is left alone.
+
+## Drawer
+
+```ts
+import { attachDrawer, watchDrawers } from '@chattelapin/hedon/drawer';
+
+notes.hidden = false;
+const close = attachDrawer(notes, { key: 'notes', resizeLabel: 'Width of the notes', pushContent: true });
+// when it closes
+close();
+notes.hidden = true;
+```
+
+```css
+dialog { translate: var(--hedon-dialog-shift, 0) 0; }
+.toast { right: calc(var(--hedon-drawer-width, 0px) + 1rem); }
+[data-drawer-edge]:is(:hover, :focus-visible, [data-dragging]) { background: Highlight; }
+```
+
+- The edge is dragged, or moved with the arrow keys (Shift for bigger steps, Home and End). A double click goes back to the default. The width is kept as a share of the window, on the device.
+- `--hedon-drawer-width`, `--hedon-drawer-z` and `--hedon-dialog-shift` are on the root element while a drawer is open, for the one opened last. `watchDrawers(callback)` tells the same to code. The shift is 0 when less than 520 px is left.
+- `z-index`, looks and animation are yours. It is not a dialog: the page stays usable, so do not trap the focus.
+
+## Reorder
+
+```html
+<ul id="tasks" data-group="today">
+  <li data-item="42"><button class="grip" aria-label="Move Tea">⠿</button> Tea</li>
+</ul>
+```
+
+```ts
+import { attachReorder } from '@chattelapin/hedon/reorder';
+
+attachReorder(document.querySelector<HTMLElement>('#board')!, {
+  handle: '.grip',
+  onMove: ({ id, toGroup, beforeId }) => { move(id, toGroup, beforeId); draw(); },
+  labels: {
+    picked: (p) => `${name(p.id)}, picked up. ${p.position} of ${p.count}. Up and Down move, Space drops, Escape cancels.`,
+    moved: (p) => `${p.position} of ${p.count} in ${p.group}`,
+    dropped: (p) => `Dropped at ${p.position} of ${p.count}`,
+    cancelled: () => 'Back where it was',
+  },
+});
+```
+
+- Items have `data-item`, groups `data-group`; leave the groups out if there is only one list. Each group is one column.
+- It moves nothing itself: change your data in `onMove` and draw again. The focus finds the item in the new list within a second.
+- Use a `<button>` as the handle, and `touch-action: none` in its CSS. Without a handle, items need `tabindex="0"`, and a finger rests on one first.
+- A redraw in the middle of a move is fine: the item is found again by its id. If it is gone, the move is over.
+- Lists inside lists, such as columns of cards: attach once for each kind and say which with `items` and `groups`, for example `items: '.card', groups: '.cards'`.
+- Style `[data-drop="before"]`, `[data-drop="after"]`, `[data-drop="into"]` (an empty group), `[data-dragging]` and `[data-ghost]`.
+- `attachClickGuard(row)` is useful alone: selecting text in a row that can be clicked no longer opens it.
+
+## Stack
+
+```ts
+import { attachStack } from '@chattelapin/hedon/stack';
+
+const narrow = matchMedia('(max-width: 700px)');
+const stack = attachStack(document.querySelector<HTMLElement>('#mail')!, {
+  depth: 0,
+  stacked: narrow.matches,
+  onBack: (depth) => { state.depth = depth; },
+});
+narrow.onchange = () => stack.setStacked(narrow.matches);
+// whenever your state changes, also from your own back buttons
+stack.setDepth(state.depth);
+```
+
+- The panes are the children of the host, in order; give the host a height. When stacked, one is shown and the others are `inert`. Side by side, the layout is yours and nothing is touched.
+- `setDepth` slides; the browser's own back does not, as the browser has an animation for it. Return `false` from `onBack` to refuse.
+- Only keys that begin with `hedon:` are added to `history.state`. A router that replaces the state must keep the keys it does not know.
+- More than one stack on a page: give each a `name`.
+- Known limits: Chrome's back button skips entries made before the person has touched the page, so back right after opening on a deep pane leaves the page. An entry keeps the address it was made with, and switching between stacked and side by side leaves old entries behind.
 
 ## Files
 

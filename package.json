@@ -51,6 +51,22 @@
     "./autocomplete": {
       "types": "./dist/autocomplete.d.ts",
       "default": "./dist/autocomplete.js"
+    },
+    "./stage": {
+      "types": "./dist/stage.d.ts",
+      "default": "./dist/stage.js"
+    },
+    "./drawer": {
+      "types": "./dist/drawer.d.ts",
+      "default": "./dist/drawer.js"
+    },
+    "./reorder": {
+      "types": "./dist/reorder.d.ts",
+      "default": "./dist/reorder.js"
+    },
+    "./stack": {
+      "types": "./dist/stack.d.ts",
+      "default": "./dist/stack.js"
     }
   },
   "files": [
