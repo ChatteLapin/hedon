@@ -90,6 +90,22 @@ function isTyping(event) {
         return false;
     return target.closest('input, textarea, select') !== null || target.isContentEditable === true;
 }
+/** Whether the person cannot use the zone now: not on screen, inert, or behind a modal dialog. */
+function outOfReach(zone, event) {
+    if (!zone.getClientRects().length || getComputedStyle(zone).visibility !== 'visible')
+        return true;
+    const { target } = event;
+    const all = [...zone.ownerDocument.querySelectorAll('dialog[open]')].filter((el) => el.matches(':modal'));
+    const modal = all.find((el) => el === target.closest?.('dialog')) ?? all[all.length - 1];
+    let covered = !!modal;
+    for (let at = zone; at; at = at.parentElement ?? at.getRootNode().host ?? null) {
+        if (at.hasAttribute('inert'))
+            return true;
+        if (at === modal)
+            covered = false;
+    }
+    return covered;
+}
 /**
  * Makes `zone` take files. `zone` gets the attribute `data-files-over` while files are held over it; looks are yours.
  * Dropping needs a mouse, so also offer a button that calls `open()`.
@@ -161,8 +177,8 @@ export function attachFiles(zone, options) {
     const onPaste = (event) => {
         if (event.defaultPrevented || isTyping(event) || refused() || !hasFiles(event.clipboardData))
             return;
-        if (zone.getClientRects().length === 0)
-            return; // not on screen (a closed panel, for example)
+        if (outOfReach(zone, event))
+            return;
         const { files, folders } = readTransfer(event.clipboardData);
         event.preventDefault();
         take(files, folders);

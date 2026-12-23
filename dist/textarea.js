@@ -113,8 +113,10 @@ export function attachTextarea(field, options = {}) {
     };
     const fit = () => {
         const width = field.getBoundingClientRect().width;
-        if (!field.isConnected || width === 0)
-            return; // hidden: fit again when it is shown (the observer sees that)
+        if (!field.isConnected || width === 0) { // hidden: fit again when it is shown (the observer sees that), also at the same width
+            lastWidth = -1;
+            return;
+        }
         if (rowsHeight === 0)
             measureRows();
         const cs = getComputedStyle(field);
@@ -178,6 +180,8 @@ export function attachTextarea(field, options = {}) {
         if (e.isComposing || e.keyCode === 229 || !options.onSubmit)
             return;
         e.preventDefault();
+        if (e.repeat)
+            return; // the key is held down: once is enough
         save();
         options.onSubmit();
     };

@@ -5,7 +5,8 @@ const REST_STILL = 10;
 const EDGE = 40;
 const SPEED = 12;
 const FOCUS_MS = 1000;
-const CONTAINERS = new Set();
+/** With how often each was attached: detaching one must not stop another on the same element. */
+const CONTAINERS = new Map();
 const CONTROLS = 'button, a[href], input, select, textarea, label, summary, [contenteditable]';
 /** Items are the elements with `data-item="id"`, groups those with `data-group="name"`, in one column each. */
 export function attachReorder(container, options) {
@@ -25,8 +26,9 @@ export function attachReorder(container, options) {
     const status = doc.createElement('div');
     status.setAttribute('role', 'status');
     status.style.cssText = 'position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap';
+    status.dataset['hedonPart'] = '';
     container.after(status);
-    CONTAINERS.add(container);
+    CONTAINERS.set(container, (CONTAINERS.get(container) ?? 0) + 1);
     /** Not when it is in a list of its own inside this one. */
     const isOurs = (from) => {
         for (let el = from; el; el = el.parentElement)
@@ -205,8 +207,9 @@ export function attachReorder(container, options) {
         }
         const r = item.getBoundingClientRect();
         const ghost = item.cloneNode(true);
-        for (const el of [ghost, ...ghost.querySelectorAll('[id], [data-item]')]) {
+        for (const el of [ghost, ...ghost.querySelectorAll('[id], [data-item], [name]')]) {
             el.removeAttribute('id');
+            el.removeAttribute('name'); // a checked radio button would uncheck the real one of its group
             el.removeAttribute('data-item');
         }
         ghost.setAttribute('aria-hidden', 'true');
@@ -465,12 +468,20 @@ export function attachReorder(container, options) {
     container.addEventListener('keyup', onKeyUp);
     container.addEventListener('click', onClick);
     container.addEventListener('focusout', onBlur);
+    let detached = false;
     return () => {
         end();
         release();
         stopFocus?.();
         redrawn.disconnect();
-        CONTAINERS.delete(container);
+        if (detached)
+            return;
+        detached = true;
+        const others = CONTAINERS.get(container) - 1;
+        if (others)
+            CONTAINERS.set(container, others);
+        else
+            CONTAINERS.delete(container);
         status.remove();
         container.removeEventListener('pointerdown', onDown);
         container.removeEventListener('touchmove', onTouchMove);

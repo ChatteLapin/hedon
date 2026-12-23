@@ -117,8 +117,9 @@ export function attachTooltips(root: Document | Element = document, options: Att
 
   const place = (el: Element) => {
     const want = (el.getAttribute('data-tip-pos') ?? 'top') as TipSide | 'cursor';
-    const vw = doc.documentElement.clientWidth;
-    const vh = doc.documentElement.clientHeight;
+    const page = doc.documentElement as HTMLElement & { currentCSSZoom?: number };
+    const vw = page.clientWidth * (page.currentCSSZoom || 1);
+    const vh = page.clientHeight * (page.currentCSSZoom || 1);
     const tip = layer.getBoundingClientRect();
     let a = el.getBoundingClientRect();
     if (want === 'cursor') a = new DOMRect(lastPointer.x, lastPointer.y, 0, 0);
@@ -145,9 +146,11 @@ export function attachTooltips(root: Document | Element = document, options: Att
     const arrow = side === 'top' || side === 'bottom'
       ? Math.min(Math.max(a.left + a.width / 2 - x, 8), tip.width - 8)
       : Math.min(Math.max(a.top + a.height / 2 - y, 8), tip.height - 8);
-    layer.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
+    // With `zoom` in CSS, lengths in styles are multiplied by it, and places on the screen are not.
+    const zoom = (layer as { currentCSSZoom?: number }).currentCSSZoom || 1;
+    layer.style.transform = `translate(${Math.round(x / zoom)}px, ${Math.round(y / zoom)}px)`;
     layer.dataset['side'] = side;
-    layer.style.setProperty('--hedon-tip-arrow', `${Math.round(arrow)}px`);
+    layer.style.setProperty('--hedon-tip-arrow', `${Math.round(arrow / zoom)}px`);
   };
 
   const hide = () => {
@@ -159,6 +162,8 @@ export function attachTooltips(root: Document | Element = document, options: Att
     gone?.disconnect();
     setOpen(layer, false);
     layer.replaceChildren();
+    const home = doc.body ?? doc.documentElement;
+    if (layer.parentNode !== home) home.append(layer);
   };
 
   const show = (el: Element) => {
@@ -168,6 +173,9 @@ export function attachTooltips(root: Document | Element = document, options: Att
     if (!el.isConnected) return;
     const c = content(el);
     if (c === null) return;
+    // Outside a modal dialog everything is inert, also for screen readers: the tip goes in with its element.
+    const dialog = el.closest('dialog');
+    if (dialog?.matches(':modal')) dialog.append(layer);
     layer.replaceChildren(c);
     layer.style.transform = 'translate(-10000px, 0)';
     setOpen(layer, true); // measured before it is placed
@@ -287,6 +295,7 @@ export function attachTooltips(root: Document | Element = document, options: Att
     if (e.key === 'Tab') byKeyboard = true;
     if (e.key === 'Escape' && shownFor) {
       hide();
+      e.preventDefault(); // one press closes one thing: not the dialog around it, too
       e.stopPropagation();
     }
   };

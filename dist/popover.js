@@ -39,6 +39,14 @@ function inside(parent, node) {
             return true;
     return false;
 }
+/** Whether something around it was put away: a closed dialog, a hidden or an inert part. An anchor hidden by a style alone does not count: it may show on hover only. */
+function away(node) {
+    for (let at = node; at; at = at.parentElement ?? at.getRootNode().host ?? null) {
+        if (at.hasAttribute('inert') || (at !== node && at.hasAttribute('hidden')) || (at.localName === 'dialog' && !at.hasAttribute('open')))
+            return true;
+    }
+    return false;
+}
 /** The element that has the focus, also inside shadow roots. null: none (the body). */
 function focused(doc) {
     let at = doc.activeElement;
@@ -174,11 +182,13 @@ export function attachPopover(anchor, panel, options) {
     }
     const unwatch = watch(anchor, panel, place, onScroll, onResize);
     const gone = new MutationObserver(() => {
-        if (!anchor.isConnected || !panel.isConnected)
+        if (!anchor.isConnected || !panel.isConnected || away(panel) || (away(anchor) && getComputedStyle(anchor).visibility !== 'visible'))
             finish('removed');
+        else if (panel.hasAttribute('popover') && !panel.matches(':popover-open'))
+            finish('removed'); // moved on the page: that hides it
     });
     for (const root of new Set([...roots(anchor), ...roots(panel)]))
-        gone.observe(root, { childList: true, subtree: true });
+        gone.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ['inert', 'hidden', 'open'] });
     held = inside(panel, focused(doc));
     win.addEventListener('pointerdown', onPress, true); // capture: the press that opens it is past this point already
     win.addEventListener('pointerup', onLift, true);
@@ -232,15 +242,18 @@ function show(panel) {
 /** Places the panel once. Returns where the anchor was. */
 function put(anchor, panel, options, own) {
     const { placement = 'below', gap = 4 } = options;
-    const a = anchor.getBoundingClientRect();
+    const at = anchor.getBoundingClientRect();
     if (!anchor.getClientRects().length)
-        return a; // not on the page now: stay
+        return at; // not on the page now: stay
+    // With `zoom` in CSS, lengths in styles are multiplied by it, and places on the screen are not.
+    const zoom = panel.currentCSSZoom || 1;
+    const a = new DOMRect(at.x / zoom, at.y / zoom, at.width / zoom, at.height / zoom);
     const doc = panel.ownerDocument;
     const seen = doc.defaultView.visualViewport; // without the on-screen keyboard
-    const left = (seen?.offsetLeft ?? 0) + MARGIN;
-    const top = (seen?.offsetTop ?? 0) + MARGIN;
-    const right = left + (seen?.width ?? doc.documentElement.clientWidth) - 2 * MARGIN;
-    const bottom = top + (seen?.height ?? doc.documentElement.clientHeight) - 2 * MARGIN;
+    const left = (seen?.offsetLeft ?? 0) / zoom + MARGIN;
+    const top = (seen?.offsetTop ?? 0) / zoom + MARGIN;
+    const right = left + (seen?.width ?? doc.documentElement.clientWidth) / zoom - 2 * MARGIN;
+    const bottom = top + (seen?.height ?? doc.documentElement.clientHeight) / zoom - 2 * MARGIN;
     // Its own size, at a place where nothing squeezes it. offsetWidth: an opening animation that scales it does not count.
     const { style } = panel;
     const scrolled = panel.scrollTop;
@@ -278,7 +291,7 @@ function put(anchor, panel, options, own) {
     if (panel.scrollTop !== scrolled)
         panel.scrollTop = scrolled;
     panel.dataset['side'] = side;
-    return a;
+    return at;
 }
 /** Limits the outer size, whatever box-sizing says. Returns the height it has then. */
 function limit(panel, name, size) {
