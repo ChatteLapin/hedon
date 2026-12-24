@@ -19,7 +19,7 @@ A *hedon* is a unit of pleasure, from the old idea of weighing pleasure against 
 - **`/stack`** — list, detail and further detail, one at a time on a phone, where back does what one expects.
 - **`/files`** — one entry for files that are picked, dropped or pasted, with checks for type, size and count. Dropping beside the zone no longer makes the browser open the file.
 
-These are made for ChatteLapin's own products. They are free to use, but support and answers to issues are not promised. Parts for text (vertical Japanese, typesetting) are in [agate](https://github.com/ChatteLapin/agate).
+These are made for the products that use them, and grow with them. They are free to use, but support and answers to issues are not promised. Parts for text (vertical Japanese, typesetting) are in [agate](https://github.com/ChatteLapin/agate).
 
 ## Install
 
@@ -438,6 +438,8 @@ const files = attachFiles(document.querySelector<HTMLElement>('#zone')!, {
 - Call `files.dispose()` when the zone goes away.
 
 ## Development
+
+Changes are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ```bash
 npm ci
