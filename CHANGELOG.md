@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.0 (2026-12-27)
+
+- `/files`: `paste()` on the handle takes the image in the clipboard from a press, for phones and other devices without a keyboard. It says how it ended, and `canPasteFiles()` tells beforehand whether to show a button for it.
+- `/files`: an image of the page itself, dragged and let go over the zone, is no longer taken as a new file. Browsers offer such an image as a file.
+- `/files`: with `paste: true`, a paste is no longer ignored while a select, a checkbox, a radio button, a slider or a button has the focus. In a text field, files without text beside them are taken as well. With text beside them, and in editable content, the paste stays with the field, as before. If a field of yours handles pasted images itself, call `preventDefault()` there and the zone leaves them alone.
+
 ## 0.5.1 (2026-12-24)
 
 Fixes from a full review. Nothing needs changing in calling code.
