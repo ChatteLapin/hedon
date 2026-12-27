@@ -17,14 +17,14 @@ A *hedon* is a unit of pleasure, from the old idea of weighing pleasure against 
 - **`/drawer`** — a side panel that stays open while one works, as wide as the person likes, without covering dialogs' middle.
 - **`/reorder`** — changing the order of a list by dragging, by finger, or with the keyboard alone.
 - **`/stack`** — list, detail and further detail, one at a time on a phone, where back does what one expects.
-- **`/files`** — one entry for files that are picked, dropped or pasted, with checks for type, size and count. Dropping beside the zone no longer makes the browser open the file.
+- **`/files`** — one entry for files that are picked, dropped or pasted (also from a button, on a phone), with checks for type, size and count. Dropping beside the zone no longer makes the browser open the file.
 
 These are made for the products that use them, and grow with them. They are free to use, but support and answers to issues are not promised. Parts for text (vertical Japanese, typesetting) are in [agate](https://github.com/ChatteLapin/agate).
 
 ## Install
 
 ```bash
-npm install https://codeload.github.com/ChatteLapin/hedon/tar.gz/refs/tags/v0.5.1
+npm install https://codeload.github.com/ChatteLapin/hedon/tar.gz/refs/tags/v0.6.0
 ```
 
 ES modules with types. Not on npm.
@@ -432,8 +432,24 @@ const files = attachFiles(document.querySelector<HTMLElement>('#zone')!, {
 
 - The zone gets `data-files-over` while files are held over it.
 - Also offer a button that calls `files.open()`. Dropping needs a mouse.
+- `paste: true` listens to the whole page. A paste with text in it stays with the text field that has the focus, and editable content (`contenteditable`) keeps every paste.
+- A phone has no key to paste with. Offer a button there:
+
+  ```ts
+  import { canPasteFiles } from '@chattelapin/hedon/files';
+
+  pasteButton.hidden = !canPasteFiles();
+  pasteButton.onclick = async () => {
+    const result = await files.paste();
+    if (result === 'nothing') tell('There is no image to paste.');
+    if (result === 'denied' || result === 'failed') tell('Could not paste. Choose the file instead.');
+  };
+  ```
+
+  Browsers offer images this way, not other files, and mostly as PNG: a copied JPEG photo may arrive as `image/png` and larger than the original, so allow for that in `accept` and `maxBytes`. The name is made up from the type (`image.png`), so `accept: ['.png']` works too.
 - The checks look at what a file claims to be. Code that reads the content must still cope with a wrong one.
 - Some browsers give no type for some files. Add the extension to `accept` for those (`'.vrm'`, `'.heic'`).
+- An image of the page itself that is dragged over the zone is not taken.
 - Files dropped beside the zone are ignored on the whole page, except on an `<input type="file">`, which still takes them.
 - Call `files.dispose()` when the zone goes away.
 

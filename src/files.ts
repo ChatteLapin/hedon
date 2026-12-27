@@ -53,15 +53,31 @@ export interface AttachFilesOptions extends FileRules {
   /** Called only when there is at least one file to hand over. */
   onFiles(files: [File, ...File[]]): void;
   onReject?(rejections: Rejection[]): void;
-  /** Also take files pasted anywhere on the page, except while typing in a field. Default false. */
+  /** Also take files pasted anywhere on the page. What a text field can take itself (there is text with them) stays with the field, and editable content keeps every paste. Default false. */
   paste?: boolean;
   /** Return true to refuse for now, for example while the last file is being processed. */
   disabled?(): boolean;
 }
 
+/**
+ * How `paste()` ended.
+ * - 'done': there were files. They went to `onFiles`, `onReject`, or both.
+ * - 'nothing': no files in the clipboard.
+ * - 'denied': not allowed, or the person closed the browser's question.
+ * - 'refused': `disabled()` said so, or the zone is gone.
+ * - 'unavailable': this browser cannot do it. `canPasteFiles()` tells beforehand.
+ * - 'failed': the clipboard could not be read for another reason.
+ */
+export type PasteResult = 'done' | 'nothing' | 'denied' | 'refused' | 'unavailable' | 'failed';
+
 export interface FilesHandle {
   /** Opens the file picker. Call it from a press (browsers require one). */
   open(): void;
+  /**
+   * Takes the image in the clipboard, for devices without a keyboard. Call it from a press, before any `await`: the browser may ask the person first.
+   * Works without the `paste` option. Rejects only when `onFiles` or `onReject` throws.
+   */
+  paste(): Promise<PasteResult>;
   dispose(): void;
 }
 
@@ -69,6 +85,13 @@ const hasFiles = (transfer: DataTransfer | null): transfer is DataTransfer => !!
 
 // Dropping a file beside the zone makes the browser leave the page and open it. While any zone is attached, stop that.
 const guards = new WeakMap<Window, number>();
+
+// Browsers also offer an image of the page as a file while it is dragged. That is no new file, so remember where a drag began.
+const ownDrags = new WeakSet<Window>();
+const began = (event: Event): void => void ownDrags.add(event.currentTarget as Window);
+const ended = (event: Event): void => void ownDrags.delete(event.currentTarget as Window);
+/** The pointer is silent during a drag. When it speaks again the drag is over, also if its element is gone and no dragend came. */
+const ENDS = ['dragend', 'pointermove', 'pointerdown'] as const;
 
 function guard(event: DragEvent): void {
   if (event.defaultPrevented || !hasFiles(event.dataTransfer)) return;
@@ -84,6 +107,8 @@ function holdGuard(view: Window): () => void {
   if (count === 0) {
     view.addEventListener('dragover', guard);
     view.addEventListener('drop', guard);
+    view.addEventListener('dragstart', began, true);
+    for (const type of ENDS) view.addEventListener(type, ended, true);
   }
   return () => {
     const left = (guards.get(view) ?? 1) - 1;
@@ -91,6 +116,9 @@ function holdGuard(view: Window): () => void {
     if (left > 0) return;
     view.removeEventListener('dragover', guard);
     view.removeEventListener('drop', guard);
+    view.removeEventListener('dragstart', began, true);
+    for (const type of ENDS) view.removeEventListener(type, ended, true);
+    ownDrags.delete(view);
   };
 }
 
@@ -112,10 +140,37 @@ function readTransfer(transfer: DataTransfer): { files: File[]; folders: Rejecti
   return { files, folders };
 }
 
-function isTyping(event: Event): boolean {
+/** Inputs that take no text, so a paste there is not meant for them. */
+const NO_TEXT = new Set(['button', 'checkbox', 'color', 'file', 'image', 'radio', 'range', 'reset', 'submit']);
+
+/** Whether the element with the focus takes this paste itself. */
+function isForField(event: ClipboardEvent): boolean {
   const target = event.composedPath()[0];
   if (!(target instanceof Element)) return false;
-  return target.closest('input, textarea, select') !== null || (target as HTMLElement).isContentEditable === true;
+  if ((target as HTMLElement).isContentEditable) return true;
+  const field = target.closest<HTMLInputElement | HTMLTextAreaElement>('input, textarea');
+  if (!field || NO_TEXT.has(field.type)) return false;
+  // Some browsers put the address of a copied image beside it, and a field takes that as text.
+  return ['text/plain', 'text/uri-list'].some((type) => event.clipboardData?.types.includes(type));
+}
+
+/** Whether `paste()` can work here, to decide if a button for it is shown. The person may still say no. */
+export function canPasteFiles(): boolean {
+  return typeof navigator !== 'undefined' && typeof navigator.clipboard?.read === 'function';
+}
+
+const EXTENSIONS: Readonly<Record<string, string>> = { jpeg: 'jpg', 'svg+xml': 'svg' };
+
+/** One clipboard item is one thing in several types: take the one that fits, or the first, which is then rejected with its reason. */
+async function readItem(item: ClipboardItem, rules: FileRules): Promise<File | null> {
+  const types = item.types.filter((type) => !type.startsWith('text/') && !type.startsWith('web '));
+  // The clipboard gives no name. Browsers call a pasted image "image.png"; an extension in `accept` needs one too.
+  const named = types.map((type) => {
+    const [kind = 'file', sub = ''] = type.split('/');
+    return new File([], `${kind}.${EXTENSIONS[sub] ?? sub}`, { type });
+  });
+  const best = named.find((file) => matches(file, rules.accept)) ?? named[0];
+  return best ? new File([await item.getType(best.type)], best.name, { type: best.type }) : null;
 }
 
 /** Whether the person cannot use the zone now: not on screen, inert, or behind a modal dialog. */
@@ -170,7 +225,7 @@ export function attachFiles(zone: HTMLElement, options: AttachFilesOptions): Fil
     zone.toggleAttribute('data-files-over', on);
   };
   const onOver = (event: DragEvent): void => {
-    if (event.defaultPrevented || !hasFiles(event.dataTransfer)) return;
+    if (event.defaultPrevented || ownDrags.has(view) || !hasFiles(event.dataTransfer)) return;
     event.preventDefault();
     const no = refused();
     event.dataTransfer.dropEffect = no ? 'none' : 'copy';
@@ -186,14 +241,14 @@ export function attachFiles(zone: HTMLElement, options: AttachFilesOptions): Fil
   };
   const onDrop = (event: DragEvent): void => {
     mark(false);
-    if (event.defaultPrevented || !hasFiles(event.dataTransfer)) return;
+    if (event.defaultPrevented || ownDrags.has(view) || !hasFiles(event.dataTransfer)) return;
     event.preventDefault();
     if (refused()) return;
     const { files, folders } = readTransfer(event.dataTransfer);
     take(files, folders);
   };
   const onPaste = (event: ClipboardEvent): void => {
-    if (event.defaultPrevented || isTyping(event) || refused() || !hasFiles(event.clipboardData)) return;
+    if (event.defaultPrevented || isForField(event) || refused() || !hasFiles(event.clipboardData)) return;
     if (outOfReach(zone, event)) return;
     const { files, folders } = readTransfer(event.clipboardData);
     event.preventDefault();
@@ -210,9 +265,32 @@ export function attachFiles(zone: HTMLElement, options: AttachFilesOptions): Fil
   const releaseGuard = holdGuard(view);
   let disposed = false;
 
+  const pasteNow = async (): Promise<PasteResult> => {
+    if (disposed || refused()) return 'refused';
+    if (!canPasteFiles()) return 'unavailable';
+    let files: File[];
+    try {
+      const items = await navigator.clipboard.read();
+      files = (await Promise.all(items.map((item) => readItem(item, options)))).filter((file) => file !== null);
+    } catch (error) {
+      const name = error instanceof DOMException ? error.name : '';
+      return name === 'NotAllowedError' ? 'denied' : name === 'DataError' ? 'nothing' : 'failed'; // DataError: an empty clipboard in some browsers
+    }
+    if (files.length === 0) return 'nothing';
+    if (disposed || refused()) return 'refused'; // it may have changed while the browser asked
+    take(files);
+    return 'done';
+  };
+  let pasting: Promise<PasteResult> | undefined;
+
   return {
     open() {
       if (!disposed && !refused()) input.click();
+    },
+    paste() {
+      // A second press while the browser asks joins the first, so nothing is taken twice.
+      pasting ??= pasteNow().finally(() => { pasting = undefined; });
+      return pasting;
     },
     dispose() {
       if (disposed) return;

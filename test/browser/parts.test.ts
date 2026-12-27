@@ -257,13 +257,153 @@ test('files: leaves an ordinary file input alone, and a picker still open at dis
   await page.close();
 });
 
-test('files: paste, but not while typing; refused while disabled, still without opening the file', async () => {
+test('files: paste, but not over the text of a field; refused while disabled, still without opening the file', async () => {
   const { page } = await open(FILES);
   await fire(page, 'body', 'paste', ['a.png']);
-  await fire(page, '#text', 'paste', ['b.png']);
+  assert.equal(await fire(page, '#text', 'paste', ['b.png'], true), false);
   await page.evaluate(() => { (window as never as W).refuse = true; });
   await fire(page, 'body', 'paste', ['c.png']);
   assert.equal(await fire(page, '#zone', 'drop', ['d.png']), true);
   assert.deepEqual(await state(page), { got: [['a.png']], no: [] });
+  await page.close();
+});
+
+test('files: a paste is taken where the element with the focus cannot take it', async () => {
+  const { page } = await open(`${FILES}<select id="select"><option id="option">1</option></select><textarea id="area"></textarea><div id="edit" contenteditable><b id="bold">x</b></div>
+    ${['button', 'checkbox', 'radio', 'range', 'file', 'submit'].map((t) => `<input type="${t}" id="${t}">`).join('')}<input type="search" id="search">`);
+  const taken = ['select', 'option', 'button', 'checkbox', 'radio', 'range', 'file', 'submit'];
+  for (const id of taken) assert.equal(await fire(page, `#${id}`, 'paste', [`${id}.png`], true), true, id);
+  // a field takes text only: an image alone is not lost, text and image together (cells of a spreadsheet) stay with the field
+  for (const id of ['text', 'area', 'search']) {
+    assert.equal(await fire(page, `#${id}`, 'paste', [`${id}.png`]), true, id);
+    assert.equal(await fire(page, `#${id}`, 'paste', ['no.png'], true), false, id);
+  }
+  for (const id of ['edit', 'bold']) assert.equal(await fire(page, `#${id}`, 'paste', ['no.png']), false, id);
+  assert.deepEqual(await state(page), { got: [...taken, 'text', 'area', 'search'].map((id) => [`${id}.png`]), no: [] });
+  await page.close();
+});
+
+type Paste = { files: { paste(): Promise<string>; dispose(): void } };
+/** Puts a made-up clipboard in the page. `read` is JavaScript for what `read()` does. */
+const clipboard = (page: Page, read: string) => page.evaluate((body) => {
+  const make = new Function(`
+    const item = (types) => ({ types: Object.keys(types), getType: async (t) => new Blob([types[t]], { type: t }) });
+    return async () => { ${body} };`)();
+  Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { read: make } });
+}, read);
+const paste = (page: Page) => page.evaluate(() => (window as never as Paste).files.paste());
+
+test('files: paste() from a press takes the image in the type that fits, and gives it a name', async () => {
+  const { page, errors } = await open(FILES);
+  await clipboard(page, `return [item({ 'text/html': '<img>', 'image/png': 'x' })]`);
+  assert.equal(await paste(page), 'done');
+  await clipboard(page, `return [item({ 'web image/x': 'x', 'application/x-thing': 'x', 'image/jpeg': 'x' }), item({ 'image/svg+xml': 'x' }), item({ 'text/plain': 'x' })]`);
+  assert.equal(await paste(page), 'done');
+  assert.deepEqual(await state(page), { got: [['image.png'], ['image.jpg', 'image.svg']], no: [] });
+  // the same checks as for any other file
+  await clipboard(page, `return [item({ 'application/pdf': 'x' }), item({ 'image/png': '' })]`);
+  assert.equal(await paste(page), 'done');
+  assert.deepEqual((await state(page)).no, [{ name: 'application.pdf', reason: 'type' }, { name: 'image.png', reason: 'empty' }]);
+  // by extension only, and what is in it arrives
+  await clipboard(page, `return [item({ 'image/png': 'abc' })]`);
+  assert.deepEqual(await page.evaluate(`(async () => {
+    const { attachFiles } = await import('/files.js');
+    let got;
+    const files = attachFiles(document.body.appendChild(document.createElement('div')), { accept: ['.png'], onFiles: ([f]) => { got = f; } });
+    return [await files.paste(), got?.type, await got?.text()];
+  })()`), ['done', 'image/png', 'abc']);
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
+test('files: paste() says why nothing came', async () => {
+  const { page, errors } = await open(FILES);
+  for (const [read, result] of [
+    ['return []', 'nothing'], [`return [item({ 'text/plain': 'x' })]`, 'nothing'], [`throw new DOMException('', 'DataError')`, 'nothing'],
+    [`throw new DOMException('', 'NotAllowedError')`, 'denied'], [`throw new TypeError('x')`, 'failed'],
+    [`return [{ types: ['image/png'], getType: async () => { throw new DOMException('', 'NotFoundError'); } }]`, 'failed'],
+  ] as const) {
+    await clipboard(page, read);
+    assert.equal(await paste(page), result, read);
+  }
+  assert.deepEqual(await page.evaluate(async () => {
+    const { canPasteFiles } = await import('/files.js' as string);
+    const w = window as never as W & Paste;
+    const before = canPasteFiles();
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: undefined });
+    return [before, canPasteFiles(), await w.files.paste()];
+  }), [true, false, 'unavailable']);
+  assert.deepEqual(await state(page), { got: [], no: [] });
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
+test('files: paste() pressed twice takes it once, and what changed while the browser asked is respected', async () => {
+  const { page } = await open(FILES);
+  await clipboard(page, `window.asked = (window.asked ?? 0) + 1; await new Promise((r) => { window.next = r; }); return [item({ 'image/png': 'x' })]`);
+  const run = (during: string) => page.evaluate(async (body) => {
+    const w = window as never as Paste & { next(): void };
+    const both = [w.files.paste(), w.files.paste()];
+    new Function(body)();
+    w.next();
+    return Promise.all(both);
+  }, during);
+  assert.deepEqual(await run(''), ['done', 'done']);
+  assert.equal(await page.evaluate(() => (window as never as { asked: number }).asked), 1);
+  assert.deepEqual(await run('window.refuse = true'), ['refused', 'refused']);
+  assert.equal(await paste(page), 'refused'); // does not even ask
+  assert.equal(await page.evaluate(() => (window as never as { asked: number }).asked), 2);
+  await page.evaluate(() => { (window as never as W).refuse = false; });
+  assert.deepEqual(await run('window.files.dispose()'), ['refused', 'refused']);
+  assert.equal(await paste(page), 'refused');
+  assert.deepEqual(await state(page), { got: [['image.png']], no: [] });
+  await page.close();
+});
+
+test('files: paste() with the real clipboard, from a real press', { skip: process.env['BROWSER'] === 'webkit' && 'no way to allow it here' }, async () => {
+  const context = await browser.newContext({ permissions: ['clipboard-read', 'clipboard-write'] });
+  const page = await context.newPage();
+  // the clipboard needs a safe address
+  await page.route('https://parts.test/**', (route) => new URL(route.request().url()).pathname === '/'
+    ? route.fulfill({ contentType: 'text/html', body: `<!doctype html><body>${FILES}<button id="paste">Paste</button><script>document.querySelector('#paste').onclick = async () => { window.result = await window.files.paste(); }</script>` })
+    : route.fulfill({ contentType: 'text/javascript', body: readFileSync(join(DIST, 'files.js'), 'utf8') }));
+  await page.goto('https://parts.test/');
+  const press = async () => {
+    await page.evaluate(() => { delete (window as { result?: string }).result; });
+    await page.click('#paste');
+    await page.waitForFunction(() => 'result' in window);
+    return page.evaluate(() => (window as never as { result: string }).result);
+  };
+  await page.evaluate(() => navigator.clipboard.writeText('x'));
+  assert.equal(await press(), 'nothing');
+  await page.evaluate(async () => {
+    const canvas = Object.assign(document.createElement('canvas'), { width: 2, height: 2 });
+    const png = await new Promise<Blob>((r) => canvas.toBlob((b) => r(b!)));
+    await navigator.clipboard.write([new ClipboardItem({ 'image/png': png })]);
+  });
+  assert.equal(await press(), 'done');
+  assert.deepEqual(await state(page), { got: [['image.png']], no: [] });
+  await context.close();
+});
+
+test('files: an image dragged from the page itself is not a new file', async () => {
+  const { page } = await open(`${FILES}<img id="img" alt="">`);
+  const drag = (type: string) => page.evaluate((t) => { document.querySelector('#img')!.dispatchEvent(new DragEvent(t, { bubbles: true })); }, type);
+  const marked = () => page.locator('#zone').evaluate((z) => z.hasAttribute('data-files-over'));
+  await drag('dragstart');
+  assert.equal(await fire(page, '#zone', 'dragover', ['img.png']), true); // still stopped, or the browser opens the image
+  assert.equal(await marked(), false);
+  assert.equal(await fire(page, '#zone', 'drop', ['img.png']), true);
+  await drag('dragend');
+  await fire(page, '#zone', 'dragover', ['a.png']);
+  assert.equal(await marked(), true);
+  await fire(page, '#zone', 'drop', ['a.png']);
+  // the page takes the image away during the drag: no dragend is heard
+  await drag('dragstart');
+  await page.evaluate(() => document.querySelector('#img')!.remove());
+  await fire(page, '#zone', 'drop', ['img.png']);
+  await page.mouse.move(5, 5);
+  await fire(page, '#zone', 'drop', ['b.png']);
+  assert.deepEqual(await state(page), { got: [['a.png'], ['b.png']], no: [] });
   await page.close();
 });
