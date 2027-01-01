@@ -67,6 +67,10 @@
     "./stack": {
       "types": "./dist/stack.d.ts",
       "default": "./dist/stack.js"
+    },
+    "./sheet": {
+      "types": "./dist/sheet.d.ts",
+      "default": "./dist/sheet.js"
     }
   },
   "files": [
