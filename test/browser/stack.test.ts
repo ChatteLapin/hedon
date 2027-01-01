@@ -130,6 +130,7 @@ test('popstate never comes: after a second the app\'s state counts', async () =>
 test('the focus goes along, and comes back to where it was; panes keep their scroll position', async () => {
   const page = await open();
   await page.focus('#open');
+  await frames(page); // WebKit scrolls to what got the focus a little later, and would undo the next line
   await page.evaluate(() => { document.querySelector('#p0')!.scrollTop = 70; });
   await set(page, 1);
   assert.equal(await page.evaluate(() => document.activeElement!.id), 'p1');

@@ -18,7 +18,7 @@ const BODY = `<style>body{margin:0;height:3000px} #clip{transform:translateX(5px
 <main><button id="behind" style="position:absolute;left:100px;top:100px;width:200px;height:100px">Behind</button><p id="off" inert>off</p></main>
 <section id="card" class="s" aria-label="Details" hidden><button id="ok">OK</button></section>`;
 
-interface Win { opened(id: string, focus?: string): void; off(): void; log: string[]; pop(): void; ready?: boolean }
+interface Win { opened(id: string, focus?: string): void; off(): void; older(): void; after?: () => void; log: string[]; pop(): void; ready?: boolean }
 
 async function open(hasTouch = false): Promise<Page> {
   const page = await browser.newPage({ viewport: { width: 400, height: 600 }, hasTouch });
@@ -32,7 +32,7 @@ async function open(hasTouch = false): Promise<Page> {
         const $ = (id) => document.getElementById(id);
         window.__name = (f) => f; // the test runner's compiler wraps named functions in it
         window.log = [];
-        window.opened = (id, focus) => { window.off = attachSheet($(id), { onClose: (r) => window.log.push(id + ' ' + r), focus: focus && $(focus) }); };
+        window.opened = (id, focus) => { window.off = attachSheet($(id), { onClose: (r) => { window.log.push(id + ' ' + r); window.after?.(); }, focus: focus && $(focus) }); };
         window.pop = () => attachPopover($('menu'), $('items'), { onClose: (r) => window.log.push('items ' + r) });
         $('behind').addEventListener('click', () => window.log.push('behind'));
         window.ready = true;
@@ -140,5 +140,42 @@ test('taken off the page, it lets the page go', async () => {
   await page.waitForFunction(() => (window as never as Win).log.length);
   assert.deepEqual(await log(page), ['card removed']);
   assert.equal(await page.evaluate(() => document.querySelector<HTMLElement>('main')!.inert || document.documentElement.style.overflow), '');
+  await page.close();
+});
+
+test('two sheets, the older one closed first: the page waits until the last has closed, and is then let go', async () => {
+  const page = await open();
+  const was = await html(page);
+  await show(page, 'f');
+  await page.evaluate(() => { (window as never as Win).older = (window as never as Win).off; });
+  await show(page, 'card');
+  const waits = () => page.evaluate(() => [document.documentElement.style.overflow, document.querySelector<HTMLElement>('main')!.inert, document.getElementById('card')!.closest('[inert]') === null]);
+  await page.evaluate(() => (window as never as Win).older());
+  assert.deepEqual(await waits(), ['hidden', true, true]);
+  await page.evaluate(() => (window as never as Win).off());
+  assert.equal(await html(page), was);
+  await page.close();
+});
+
+test('Escape in a modal dialog opened over it closes the dialog, not the sheet', async () => {
+  const page = await open();
+  await show(page, 'card');
+  await page.evaluate(() => { document.body.insertAdjacentHTML('beforeend', '<dialog id="sure"><button>Sure</button></dialog>'); document.querySelector<HTMLDialogElement>('#sure')!.showModal(); });
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => !document.querySelector<HTMLDialogElement>('#sure')!.open);
+  assert.deepEqual(await log(page), []);
+  await page.keyboard.press('Escape');
+  assert.deepEqual(await log(page), ['card escape']);
+  await page.close();
+});
+
+test('after a tap beside it, only the click of that tap is dropped: not one made by code or by a key', async () => {
+  const page = await open(true);
+  await page.evaluate(() => { const w = window as never as Win; w.after = () => document.getElementById('behind')!.click(); });
+  await show(page, 'card');
+  await page.touchscreen.tap(20, 300);
+  await page.focus('#behind');
+  await page.keyboard.press('Enter');
+  assert.deepEqual(await log(page), ['card outside', 'behind', 'behind']);
   await page.close();
 });

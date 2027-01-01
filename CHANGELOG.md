@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.7.0 (2027-01-02)
 
 - `/sheet`: `attachSheet`, a panel that comes up from the bottom of the window over a page that waits behind it, for filters, details and actions on a phone. The same element can be a plain part of the page on a wide window.
 

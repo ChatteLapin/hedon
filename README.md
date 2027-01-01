@@ -25,7 +25,7 @@ These are made for the products that use them, and grow with them. They are free
 ## Install
 
 ```bash
-npm install https://codeload.github.com/ChatteLapin/hedon/tar.gz/refs/tags/v0.6.0
+npm install https://codeload.github.com/ChatteLapin/hedon/tar.gz/refs/tags/v0.7.0
 ```
 
 ES modules with types. Not on npm.

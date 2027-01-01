@@ -7,6 +7,23 @@ const PAGE_LEAST = 48;
 const MOVE_PX = 10;
 /** The open sheets, the newest last. */
 const OPEN = [];
+/** What gives the page back. One for all sheets, as the older one may close first. */
+let backScroll = null;
+let backAside = null;
+/** The page waits while any sheet is open, and everything beside the newest one is inert. */
+function hold(doc) {
+    backAside?.();
+    const newest = OPEN[OPEN.length - 1];
+    backAside = newest ? setAside(newest.panel) : null;
+    if (newest && !backScroll) {
+        backScroll = keepStyle(doc.documentElement, ['overflow']);
+        doc.documentElement.style.overflow = 'hidden';
+    }
+    else if (!newest) {
+        backScroll?.();
+        backScroll = null;
+    }
+}
 /** Opens the panel as a sheet. Returns a function that closes it and puts everything back. */
 export function attachSheet(panel, options = {}) {
     const doc = panel.ownerDocument;
@@ -16,7 +33,6 @@ export function attachSheet(panel, options = {}) {
     const wasHidden = panel.hidden;
     const attributes = ['role', 'aria-modal', 'tabindex', 'popover'].map((name) => [name, panel.getAttribute(name)]);
     const backStyle = keepStyle(panel, STYLES);
-    const backScroll = keepStyle(root, ['overflow']);
     const self = { panel };
     let closed = false;
     let pressed = null; // the press began outside: a text selection that ends there does not count
@@ -37,9 +53,8 @@ export function attachSheet(panel, options = {}) {
     else {
         panel.style.zIndex = '2147483646';
     }
-    root.style.overflow = 'hidden';
-    const waiting = setAside(panel);
     OPEN.push(self);
+    hold(doc);
     /** Above the on-screen keyboard, and never taller than what can be seen. */
     function place() {
         const seen = win.visualViewport;
@@ -65,7 +80,7 @@ export function attachSheet(panel, options = {}) {
         win.visualViewport?.removeEventListener('scroll', place);
         const now = doc.activeElement;
         const ours = !now || now === doc.body || panel.contains(now);
-        waiting();
+        hold(doc);
         if (layered && panel.isConnected && panel.matches(':popover-open'))
             panel.hidePopover();
         for (const [name, value] of attributes) {
@@ -76,7 +91,6 @@ export function attachSheet(panel, options = {}) {
         }
         panel.hidden = wasHidden;
         backStyle();
-        backScroll();
         if (ours && before?.isConnected)
             before.focus({ preventScroll: true });
         if (reason)
@@ -122,6 +136,9 @@ export function attachSheet(panel, options = {}) {
     function onKey(event) {
         if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing || event.keyCode === 229 || !top())
             return;
+        // A modal dialog opened over it: the browser closes that one, after this.
+        if ([...doc.querySelectorAll('dialog:modal')].some((dialog) => !dialog.contains(panel)))
+            return;
         event.preventDefault(); // one press closes one thing
         event.stopImmediatePropagation();
         finish('escape');
@@ -145,6 +162,8 @@ export function attachSheet(panel, options = {}) {
 /** Drops the one click that follows a finger lifted just now, if any. The next press is a new one. */
 function swallowClick(win) {
     const drop = (event) => {
+        if (!event.isTrusted || !event.detail)
+            return; // made by code, or by a key
         event.preventDefault();
         event.stopPropagation();
         end();
