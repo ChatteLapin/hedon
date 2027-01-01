@@ -15,6 +15,7 @@ A *hedon* is a unit of pleasure, from the old idea of weighing pleasure against 
 - **`/autocomplete`** — suggestions while typing, from memory or a server. Safe with input methods, late answers and slow networks.
 - **`/stage`** — looking closely at an image: zoom to where the pointer or the fingers are, move it, and get back to the whole.
 - **`/drawer`** — a side panel that stays open while one works, as wide as the person likes, without covering dialogs' middle.
+- **`/sheet`** — a panel that comes up from the bottom of a phone, over a page that waits behind it, and gives everything back when it closes.
 - **`/reorder`** — changing the order of a list by dragging, by finger, or with the keyboard alone.
 - **`/stack`** — list, detail and further detail, one at a time on a phone, where back does what one expects.
 - **`/files`** — one entry for files that are picked, dropped or pasted (also from a button, on a phone), with checks for type, size and count. Dropping beside the zone no longer makes the browser open the file.
@@ -24,7 +25,7 @@ These are made for the products that use them, and grow with them. They are free
 ## Install
 
 ```bash
-npm install https://codeload.github.com/ChatteLapin/hedon/tar.gz/refs/tags/v0.6.0
+npm install https://codeload.github.com/ChatteLapin/hedon/tar.gz/refs/tags/v0.7.0
 ```
 
 ES modules with types. Not on npm.
@@ -360,6 +361,34 @@ dialog { translate: var(--hedon-dialog-shift, 0) 0; }
 - The edge is dragged, or moved with the arrow keys (Shift for bigger steps, Home and End). A double click goes back to the default. The width is kept as a share of the window, on the device.
 - `--hedon-drawer-width`, `--hedon-drawer-z` and `--hedon-dialog-shift` are on the root element while a drawer is open, for the one opened last. `watchDrawers(callback)` tells the same to code. The shift is 0 when less than 520 px is left.
 - `z-index`, looks and animation are yours. It is not a dialog: the page stays usable, so do not trap the focus.
+
+## Sheet
+
+```ts
+import { attachSheet } from '@chattelapin/hedon/sheet';
+
+let close: (() => void) | null = null;
+const done = () => { close = null; open.setAttribute('aria-expanded', 'false'); filters.classList.remove('sheet'); };
+
+open.addEventListener('click', () => {
+  filters.classList.add('sheet');
+  open.setAttribute('aria-expanded', 'true');
+  close = attachSheet(filters, { onClose: done }); // it closed by itself: 'outside' | 'escape' | 'removed'
+});
+apply.addEventListener('click', () => { close?.(); done(); });
+```
+
+```css
+.sheet { max-width: 560px; margin-inline: auto; padding: 16px 16px calc(16px + env(safe-area-inset-bottom)); border: 0; border-radius: 16px 16px 0 0; overflow: auto; }
+.sheet::backdrop { background: #0008; }
+```
+
+- The element need not be a `<dialog>`, and may be a plain part of the page on a wide window, such as a row of filters. Role, `aria-modal`, place and `hidden` are ours only while it is open. Give it a name (`aria-label` or `aria-labelledby`).
+- Meanwhile the rest of the page is inert and does not scroll. What was inert before stays so afterwards.
+- It closes on a press beside it and on Escape (the newest one only, and not a dialog or menu that took the key first). The press does not reach what is behind. Put a button to close it inside as well: not everybody finds the other ways.
+- It sits at the bottom, above the on-screen keyboard, and leaves 48 px of the page in sight. What is taller scrolls inside: give it `overflow: auto`.
+- The focus goes to the panel, or to `focus`. A text field there brings up the keyboard at once, so choose it only if typing is what people came for. On closing, the focus goes back to where it was.
+- When the window grows and the element goes back to its place on the page, close it yourself.
 
 ## Reorder
 
