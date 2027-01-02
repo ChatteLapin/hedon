@@ -20,13 +20,14 @@ A *hedon* is a unit of pleasure, from the old idea of weighing pleasure against 
 - **`/stack`** — list, detail and further detail, one at a time on a phone, where back does what one expects.
 - **`/soft`** — a surface that sinks where it is pressed and swings back when let go: a number for CSS, and GLSL for WebGL.
 - **`/files`** — one entry for files that are picked, dropped or pasted (also from a button, on a phone), with checks for type, size and count. Dropping beside the zone no longer makes the browser open the file.
+- **`/give`** — the other direction: what the page has made, such as a picture of a table, goes to the clipboard, the share menu or a file, and it says how that ended.
 
 These are made for the products that use them, and grow with them. They are free to use, but support and answers to issues are not promised. Parts for text (vertical Japanese, typesetting) are in [agate](https://github.com/ChatteLapin/agate).
 
 ## Install
 
 ```bash
-npm install https://codeload.github.com/ChatteLapin/hedon/tar.gz/refs/tags/v0.8.0
+npm install https://codeload.github.com/ChatteLapin/hedon/tar.gz/refs/tags/v0.9.0
 ```
 
 ES modules with types. Not on npm.
@@ -544,6 +545,36 @@ const files = attachFiles(document.querySelector<HTMLElement>('#zone')!, {
 - An image of the page itself that is dragged over the zone is not taken.
 - Files dropped beside the zone are ignored on the whole page, except on an `<input type="file">`, which still takes them.
 - Call `files.dispose()` when the zone goes away.
+
+## Giving
+
+```ts
+import { canCopy, canShare, copyImage, copyText, save, share } from '@chattelapin/hedon/give';
+
+copyButton.hidden = !canCopy('image');
+copyButton.onclick = async () => {
+  const result = await copyImage(drawTable()).catch(() => 'failed'); // a PNG as a Blob, or the promise of one
+  if (result === 'done') tell('Copied. Paste it into the chat.');
+  else tell('Could not copy. Save it instead.');
+};
+
+// table: the same picture, ready as a Blob
+shareButton.hidden = !canShare('image');
+shareButton.onclick = async () => {
+  const result = await share({ files: [new File([table], 'table.png', { type: 'image/png' })] });
+  if (result !== 'done' && result !== 'cancelled') tell('Could not share. Save it instead.');
+};
+
+saveButton.onclick = () => save(table, 'table.png');
+```
+
+- Each answers `'done'`, `'cancelled'`, `'denied'`, `'unavailable'` or `'failed'`, except `save()`: browsers do not tell what became of a file.
+- Call them from a press, before any `await`. If the image is still to be made, hand over the promise, `copyImage(drawTable())`, not `copyImage(await drawTable())`: Safari may refuse what starts after the press. If the image cannot be made, `copyImage()` rejects with that error.
+- The share menu has no such way. Have the image ready before the press, for example when the table is shown.
+- Closing the share menu is `'cancelled'`, and so is a second press while it is open. Say nothing then.
+- Only PNG can be copied in every browser. Draw others onto a canvas first.
+- The share menu is not only on phones, and there is no clipboard outside `https`. Ask `canShare()` and `canCopy()` rather than the kind of device.
+- `copyText()` can be refused too. Then show the text in a field, so it can be copied by hand.
 
 ## Development
 
