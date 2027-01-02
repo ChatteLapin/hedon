@@ -2,7 +2,7 @@
 
 UI parts for the web, so that using a product brings nothing unpleasant and feels good. No framework and no runtime dependencies. They set behaviour and layout; looks are yours.
 
-A *hedon* is a unit of pleasure, from the old idea of weighing pleasure against pain. Good experience is both: nothing that annoys, confuses or makes one wait for no reason, and something that feels good to use. Most of it goes unnoticed, which is how it should be.
+A *hedon* is a unit of pleasure, from the old idea of weighing pleasure against pain. Good experience is both: nothing that annoys, confuses or makes one wait for no reason, and something that feels good to use. Touch and texture count too. A screen is flat, and a surface that gives under the finger and springs back is more pleasant than one that only changes colour. Most of it goes unnoticed, which is how it should be.
 
 - **`/action`** — a button that tells what it is doing: "Removing the background…" → "Building…" → "Done" → back. It keeps its size, cannot be pressed twice, can be cancelled, and shows why it failed right below.
 - **`/textarea`** — a textarea that grows with what is written, up to half the visible height; sends on Cmd/Ctrl+Enter but never while an input method is composing; keeps a draft on the device so nothing is lost when the page closes.
