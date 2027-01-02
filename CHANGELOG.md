@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.0 (2027-01-02)
+
+- `/give`: `copyText`, `copyImage`, `share` and `save` hand over what the page has made: to the clipboard, the share menu or a file. Each but `save` says how it ended, and `canCopy` and `canShare` tell beforehand whether to show a button. An image that is still being made can be copied too: the copy starts with the press, as Safari asks for.
+
 ## 0.8.0 (2027-01-02)
 
 - `/soft`: `createDent`, a surface that sinks where it is pressed and swings back when let go, as a number for CSS or anything else, and `dentGLSL`, the functions that draw it in WebGL 1 and 2.
