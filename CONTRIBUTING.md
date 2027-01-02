@@ -2,7 +2,7 @@
 
 hedon grows through the products that use it. Different products pull in different directions, and that is welcome: it is how a part finds the shape that suits more than one.
 
-What belongs here: anything that keeps using a product free of annoyance and pleasant, whatever the framework. Parts for text go to [agate](https://github.com/ChatteLapin/agate).
+What belongs here: anything that keeps using a product free of annoyance and pleasant, whatever the framework. That includes how things feel: weight, softness, movement, sound. Such a part must respect the setting for reduced motion and never delay the action itself. Parts for text go to [agate](https://github.com/ChatteLapin/agate).
 
 ## Sending a change
 
