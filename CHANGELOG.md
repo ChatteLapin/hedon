@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.0 (2027-01-02)
+
+- `/soft`: `createDent`, a surface that sinks where it is pressed and swings back when let go, as a number for CSS or anything else, and `dentGLSL`, the functions that draw it in WebGL 1 and 2.
+
 ## 0.7.0 (2027-01-02)
 
 - `/sheet`: `attachSheet`, a panel that comes up from the bottom of the window over a page that waits behind it, for filters, details and actions on a phone. The same element can be a plain part of the page on a wide window.
