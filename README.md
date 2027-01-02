@@ -18,6 +18,7 @@ A *hedon* is a unit of pleasure, from the old idea of weighing pleasure against 
 - **`/sheet`** — a panel that comes up from the bottom of a phone, over a page that waits behind it, and gives everything back when it closes.
 - **`/reorder`** — changing the order of a list by dragging, by finger, or with the keyboard alone.
 - **`/stack`** — list, detail and further detail, one at a time on a phone, where back does what one expects.
+- **`/soft`** — a surface that sinks where it is pressed and swings back when let go: a number for CSS, and GLSL for WebGL.
 - **`/files`** — one entry for files that are picked, dropped or pasted (also from a button, on a phone), with checks for type, size and count. Dropping beside the zone no longer makes the browser open the file.
 
 These are made for the products that use them, and grow with them. They are free to use, but support and answers to issues are not promised. Parts for text (vertical Japanese, typesetting) are in [agate](https://github.com/ChatteLapin/agate).
@@ -389,6 +390,68 @@ apply.addEventListener('click', () => { close?.(); done(); });
 - It sits at the bottom, above the on-screen keyboard, and leaves 48 px of the page in sight. What is taller scrolls inside: give it `overflow: auto`.
 - The focus goes to the panel, or to `focus`. A text field there brings up the keyboard at once, so choose it only if typing is what people came for. On closing, the focus goes back to where it was.
 - When the window grows and the element goes back to its place on the page, close it yourself.
+
+## Soft surface
+
+```html
+<button id="pad" type="button">Press me</button>
+<style>
+  #pad { scale: calc(1 - 0.08 * var(--dent, 0)) }
+</style>
+```
+
+```ts
+import { createDent } from '@chattelapin/hedon/soft';
+
+const pad = document.querySelector<HTMLElement>('#pad')!;
+const dent = createDent();
+let frame = 0, last = 0;
+
+function draw(now: number) {
+  const moving = dent.step((now - last) / 1000); // seconds
+  last = now;
+  pad.style.setProperty('--dent', String(dent.k));
+  frame = moving ? requestAnimationFrame(draw) : 0;
+}
+function wake() {
+  if (frame) return;
+  last = performance.now();
+  frame = requestAnimationFrame(draw);
+}
+pad.addEventListener('pointerdown', (event) => { if (event.button === 0) { dent.press(); wake(); } });
+for (const end of ['pointerup', 'pointercancel', 'blur'] as const) addEventListener(end, () => { dent.release(); wake(); });
+```
+
+`k` is the depth: 0 at rest, close to 1 while held, and below 0 for a moment after letting go, when the surface swings out. It sinks most of the way at once and the rest slowly, which is what makes it feel filled rather than hinged. It feels the same at any frame rate. `step` says whether anything still moves, so a page at rest draws nothing. A tap that is over before the first frame still shows.
+
+- `sink` (20) and `recover` (27) are how fast it goes in and comes back, and `wobble` (0.8) is how much it swings, from 0 to 1. Less wobble feels like a cushion, more like jelly.
+- With `prefers-reduced-motion` it sinks and comes back without swinging. Pass `{ calm }` to `step` to decide yourself.
+
+### In WebGL
+
+`dentGLSL` holds functions for a dent in a mesh, in WebGL 1 and 2. Put the text before `main` in both shaders. The functions take everything as arguments, so the names of your attributes and uniforms are yours.
+
+```glsl
+// vertex shader. at: the pressed point and how wide the dent is. by: the direction of the press and how deep it goes now (the full depth times k)
+vec3 p = dentPosition(position, normal, at, by);
+vec3 n = dentNormal(position, normal, at, by);
+share = dentShare(position, at, by); // a varying
+
+// fragment shader, after lighting and tone mapping
+color = dentShade(color, share);
+```
+
+`at` and `by` are in the space of the vertices: turn the ray of the finger into that space first, and keep the direction at length 1. A depth of 0 changes nothing. For a skinned mesh, use the pose the vertices are stored in, before the bones move them.
+
+One presses in the direction one looks, so the shape alone hardly shows: seen from the front, a dent has no outline. That is why the normals lean more than the shape does, and why the bottom is darkened. Three values can be defined before the text:
+
+- `DENT_TILT` (3.4): how much the normals lean. 2 is what the shape itself gives.
+- `DENT_BULGE` (0.9): how much the surface around rises, as if what was pushed away went there.
+- `DENT_DARK` (`vec3(0.5, 0.6, 0.63)`): how much of red, green and blue is taken away at the bottom. A little less red keeps the shadow warm.
+
+In three.js, add the functions after `#include <common>` of both shaders in `material.onBeforeCompile`, move `transformed` after `#include <begin_vertex>` and `objectNormal` after `#include <beginnormal_vertex>`, shade `gl_FragColor.rgb` after `#include <tonemapping_fragment>`, and give the material its own `customProgramCacheKey`. Shadows are drawn by another material and stay as they were.
+
+What can be pressed, how wide and how deep, and what a tap or a drag does instead, is up to you. A press that only moves the surface tells a screen reader nothing, so do not make it the only answer to one.
 
 ## Reorder
 

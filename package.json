@@ -71,6 +71,10 @@
     "./sheet": {
       "types": "./dist/sheet.d.ts",
       "default": "./dist/sheet.js"
+    },
+    "./soft": {
+      "types": "./dist/soft.d.ts",
+      "default": "./dist/soft.js"
     }
   },
   "files": [
