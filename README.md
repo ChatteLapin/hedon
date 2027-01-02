@@ -26,7 +26,7 @@ These are made for the products that use them, and grow with them. They are free
 ## Install
 
 ```bash
-npm install https://codeload.github.com/ChatteLapin/hedon/tar.gz/refs/tags/v0.7.0
+npm install https://codeload.github.com/ChatteLapin/hedon/tar.gz/refs/tags/v0.8.0
 ```
 
 ES modules with types. Not on npm.
@@ -429,7 +429,7 @@ for (const end of ['pointerup', 'pointercancel', 'blur'] as const) addEventListe
 
 ### In WebGL
 
-`dentGLSL` holds functions for a dent in a mesh, in WebGL 1 and 2. Put the text before `main` in both shaders. The functions take everything as arguments, so the names of your attributes and uniforms are yours.
+`dentGLSL` holds functions for a dent in a mesh, in WebGL 1 and 2. Put the text before `main` in both shaders, and after the `precision` line in the fragment shader. The functions take everything as arguments, so the names of your attributes and uniforms are yours.
 
 ```glsl
 // vertex shader. at: the pressed point and how wide the dent is. by: the direction of the press and how deep it goes now (the full depth times k)
@@ -443,9 +443,9 @@ color = dentShade(color, share);
 
 `at` and `by` are in the space of the vertices: turn the ray of the finger into that space first, and keep the direction at length 1. A depth of 0 changes nothing. For a skinned mesh, use the pose the vertices are stored in, before the bones move them.
 
-One presses in the direction one looks, so the shape alone hardly shows: seen from the front, a dent has no outline. That is why the normals lean more than the shape does, and why the bottom is darkened. Three values can be defined before the text:
+One presses in the direction one looks, so the shape alone hardly shows: seen from the front, a dent has no outline. That is why the normals lean more than the shape does, and why the bottom is darkened. Three values can be defined before the text, such as `#define DENT_TILT 2.0` (with the decimal point, or it does not compile):
 
-- `DENT_TILT` (3.4): how much the normals lean. 2 is what the shape itself gives.
+- `DENT_TILT` (3.4): how much the normals lean. 2.0 is what the shape itself gives.
 - `DENT_BULGE` (0.9): how much the surface around rises, as if what was pushed away went there.
 - `DENT_DARK` (`vec3(0.5, 0.6, 0.63)`): how much of red, green and blue is taken away at the bottom. A little less red keeps the shadow warm.
 

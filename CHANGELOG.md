@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.8.0 (2027-01-02)
 
 - `/soft`: `createDent`, a surface that sinks where it is pressed and swings back when let go, as a number for CSS or anything else, and `dentGLSL`, the functions that draw it in WebGL 1 and 2.
 
